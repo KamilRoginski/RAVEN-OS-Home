@@ -38,7 +38,8 @@ function mappingContext(){
   const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
   const scope=vm.createContext({location:{origin:'null'},imported:null,model:globalThis.ObservatoryModel,
     finite:Number.isFinite,esc:String,clamp:(n,a,b)=>Math.max(a,Math.min(b,n)),navigate(){},showModal(){}});
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'../home/homey-ui.js'),'utf8'),scope);
+  for(const name of ['autolink.js','homey-ui.js'])
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../home',name),'utf8'),scope);
   return vm.runInContext('({hmValue,hmReadings,hmHasData,hmLoadPreview,hmClose})',scope);
 }
 test('Meter assignments keep power separate from energy, convert units and suppress invalid readings',()=>{

@@ -292,6 +292,11 @@ const hardwareGuides={
 function hardwareSetup(route){
   document.body.classList.remove('menu');
   if(route==='homey'||route==='assistant'){
+    if(!hmHosted){
+      showModal('hardware',hardwareOptions[route][0],action('hardware','All connection options','link')+
+        hmLocalSteps(route)+(!hmActive()?action('hardware-sample','Try sample meters','primary'):''));
+      modal.scrollTop=0;return;
+    }
     if(state.household){closeModal();return hmChooseProvider(route)}
     const welcome=$('#hmWelcome');
     const text=welcome?.elements.home.value.trim()||'My home';
@@ -316,14 +321,15 @@ function hardwareSetup(route){
       <h3>1. Pair the device in your hub’s app</h3>
       <p>${help.text}</p>${help.extra?'<p>'+help.extra+'</p>':''}
       <div class="hwLinks">${links}</div>
-      <h3>2. Connect your hub to RAVEN</h3>
-      <p>Once the device appears in the hub, choose it below. If the hub is already connected, refresh its device list.</p>${hubs}
-      ${hmActive()&&!hm.sample?action('hardware-refresh','Refresh connected devices','primary hwRefresh'):''}
+      <h3>2. Sync with RAVEN</h3>
+      ${hmActive()&&!hm.sample?'<p>'+hmName()+' is connected. RAVEN checks for new devices and matches meters automatically every 30 seconds.</p>'+action('hardware-refresh','Sync from '+hmName(),'primary hwRefresh'):
+        '<p>Choose the hub that lists your accessory. One connection brings in all compatible readings and matches meters to the dashboard.</p>'+hubs}
       <small class="hwNote">Keep pairing codes in the hub app. RAVEN reads compatible device states through one hub at a time.</small>`);
   }else{
-    showModal('hardware','Connect hardware',`<p>Choose your local hub to load device readings. If you have an accessory in another app, start with the pairing guides below.</p>
+    showModal('hardware','Connect hardware',`<p>Connect once per session. RAVEN reads your hub’s compatible devices, matches meters and checks for additions every 30 seconds.</p>
       <h3>Connect a hub</h3>${hubs}
       <h3>Pair through a hub</h3><div class="hwTiles">${['matter','apple','google','alexa'].map(tile).join('')}</div>
+      ${!hmActive()?'<div class="buttons">'+action('hardware-sample','Try sample meters','secondary')+hmDownload()+'</div>':''}
       <small class="hwNote">${icon('lock',16)}<span>Read-only access. RAVEN doesn’t ask for your Apple, Google or Amazon password. Screens, scenes and account settings stay in their original apps.</span></small>`);
   }
   modal.scrollTop=0;
@@ -398,6 +404,16 @@ async function handle(id){
   switch(cmd){
     case 'hm':return hmHandle(arg);
     case 'hardware':return hardwareSetup(arg);
+    case 'hardware-sample':{
+      if(hm.pending||hmActive())return;
+      closeModal();
+      if(!state.household){
+        const welcome=$('#hmWelcome');
+        state={...state,name:welcome?.elements.home.value.trim()||'My home',
+          location:welcome?.elements.place.value.trim()||'',household:true,started:true,bindings:{},log:[],routines:[]};
+      }
+      return hmLoadPreview();
+    }
     case 'hardware-refresh':navigate('devices');return hmUpdate(true);
     case 'nav':return navigate(arg);
     case 'menu':document.body.classList.add('menu');return;
@@ -556,6 +572,14 @@ if(Object.hasOwn(screens,location.hash.slice(1)))page=location.hash.slice(1);
 if(state.started)startDemoLog();
 render();
 hmStart();
+if(hmHosted&&/^#connect-(homey|assistant)$/.test(location.hash)){
+  const provider=location.hash.slice(9);
+  history.replaceState(null,'',location.pathname);
+  hardwareSetup(provider);
+}
+if(!globalThis.RavenNative&&!hmHosted&&!residence&&(location.protocol==='https:'||location.hostname==='localhost')&&'serviceWorker' in navigator){
+  navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+}
 Promise.all(Object.keys(views).map(async k=>{
   try{const img=await photoDb('get',k);if(img&&!images[k])images[k]=URL.createObjectURL(img)}catch{}
 })).then(()=>{if(Object.keys(images).length){if(page==='overview')renderMap();else if(page==='settings')render()}});

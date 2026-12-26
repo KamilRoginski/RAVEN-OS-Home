@@ -8,6 +8,8 @@ const path=require('node:path');
 // These are the only inputs for a shared copy. Nothing from browser storage,
 // server sessions, user uploads, exports or auxiliary folders is collected.
 const names=[
+  'home/assets/icon-192.png','home/assets/icon-512.png','home/manifest.webmanifest','home/sw.js',
+  'home/autolink.js','test/autolink.cjs',
   'home/assets/raven.svg','home/assets/residence.png','home/assets/satellite.png',
   'home/app.js','home/commands.js','home/data.js','home/icons.js','home/index.html',
   'home/LICENSE','home/model.js','home/style.css','home/homey-ui.js','home/homey.css',

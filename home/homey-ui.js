@@ -7,7 +7,7 @@ const hmHosted=['http://127.0.0.1:8792','http://127.0.0.1:8793'].includes(locati
 const hmFields=Object.keys(model.metrics);
 const hmWatts={W:1,kW:1000,MW:1000000,mW:.001};
 const hmProviders={homey:'Homey Pro',assistant:'Home Assistant'};
-const hmBlank=(provider='homey')=>({provider,session:'',hub:'',at:null,devices:[],bindings:{},samples:[],pending:false,error:'',sample:false});
+const hmBlank=(provider='homey')=>({provider,session:'',hub:'',at:null,devices:[],bindings:{},auto:{},ambiguous:[],samples:[],pending:false,error:'',sample:false});
 let hm=hmBlank();
 const hmName=()=>hmProviders[hm.provider];
 const hmEntities=()=>!hm.sample&&hm.provider==='assistant';
@@ -18,6 +18,45 @@ const hmBadge=()=>action(imported?'data':'nav:devices',badge(imported?'Imported 
 const hmStatus=()=>badge(hmLabel(),hm.sample?'demo':hm.session&&!hm.error?'green':'');
 const hmKey=(d,c)=>JSON.stringify([d.id,c.id]);
 const hmOptions=()=>hm.devices.flatMap(d=>d.capabilities.map(c=>({d,c,id:hmKey(d,c)})));
+// Manual choices belong to this hub. Automatically inferred channels stay in
+// memory and are rechecked every time the hub supplies a new list.
+function hmSyncMeters(){
+  const found=hmAutoMatch(hm.devices,model.metrics,hm.sample?Date.parse(hm.at):Date.now());
+  const saved=hm.sample?{}:state.bindings[hm.hub]||{};
+  const excluded=new Set(hm.sample?[]:state.unassigned?.[hm.hub]||[]);
+  const used=new Set(Object.values(saved).map(v=>v.id));
+  const eligible=k=>!Object.hasOwn(saved,k)&&!excluded.has(k);
+  hm.ambiguous=found.ambiguous.filter(eligible);
+  hm.auto={};
+  for(const [k,v] of Object.entries(found.bindings)){
+    if(!eligible(k)||used.has(v.id))continue;
+    // Swapping a source would silently mix two instruments in one chart.
+    if(hm.sources?.[k]&&hm.sources[k]!==v.id){hm.ambiguous.push(k);continue}
+    (hm.sources??={})[k]=v.id;
+    hm.auto[k]=v;
+  }
+  hm.bindings={...hm.auto,...saved};
+}
+function hmLinked(){
+  const count=Object.keys(hm.auto).length;
+  const review=hm.ambiguous.map(k=>model.metrics[k].label);
+  return (count?detailRow('Automatically matched',count+' meter'+(count===1?'':'s')):'')+
+    (review.length?'<p class="gold">Choose a source for '+esc(review.join(', '))+'. Multiple readings could fit.</p>':'');
+}
+function hmDownload(){
+  if(!/^[a-z0-9-]+\.github\.io$/i.test(location.hostname)||!location.pathname.startsWith('/RAVEN-OS-Home/'))return '';
+  const repo='https://github.com/'+location.hostname.split('.')[0]+'/RAVEN-OS-Home';
+  return '<a class="secondary hmZip" href="'+repo+'/archive/refs/heads/main.zip">Download Windows / Mac ZIP</a>';
+}
+function hmLocalSteps(provider){
+  const hub=hmProviders[provider];
+  return '<p>Real devices use the local app on your home network. This web preview only uses sample readings. Keep your hub key on your own computer.</p>'+
+    '<div class="buttons">'+hmDownload()+'</div><ol class="hmSteps">'+
+    '<li>Extract the ZIP and install Node.js 22.2 or newer.</li>'+
+    '<li>On Windows, open <b>Start_RAVEN.cmd</b>. On Mac, run <b>sh Start_RAVEN.command</b> in the extracted folder.</li>'+
+    '<li>Choose <b>Connect hardware</b>, then <b>'+hub+'</b>. RAVEN adds compatible readings automatically.</li></ol>'+
+    '<p>Already running on this computer? <a href="http://127.0.0.1:'+(residence?8792:8793)+'/home/#connect-'+provider+'">Open local '+hub+' setup</a></p>';
+}
 function hmSupports(k,c){
   const unit=model.metrics[k].unit;
   if(unit==='W')return Object.hasOwn(hmWatts,c.units);
@@ -140,13 +179,13 @@ function hmSummary(){
   const active=hmActive(), warning=hm.error?`<p class="gold" role="alert">${esc(hm.error)}</p>`:'';
   let tip='Connect Homey Pro or Home Assistant for local, read-only measurements.';
   if(hm.sample)tip='This simulated day ends at 13:00. End the preview to connect your own equipment.';
-  else if(active&&!Object.keys(hm.bindings).length)tip='Choose the sensors that supply your dashboard. Leave missing meters unassigned.';
+  else if(active&&!Object.keys(hm.bindings).length)tip='No clear meter matches yet. Use Assign meters to choose a source or check the device list.';
   else if(active&&!hmHasData()&&!warning)tip='No current measurements. Check availability, units and sign direction in Devices.';
-  else if(active)tip='RAVEN checks readings every 30 seconds while this tab is visible.';
+  else if(active)tip='New devices and readings sync every 30 seconds while this tab is visible. Check the matches against your hub.';
   const title=hm.sample?'Meter preview':active?hmName():'Hardware';
   const status=active&&!hm.sample?badge(hm.error?'Offline':'Read only',hm.error?'demo':'green'):hmStatus();
   return panel(heading(title,status)+warning+`<p>${tip}</p>`+
-    (active?detailRow(hmEntities()?'Compatible entities':'Compatible devices',hm.devices.length)+detailRow(hm.sample?'Sample time':'Last check',hm.at?stamp(hm.at):'-'):'')+
+    (active?detailRow(hmEntities()?'Compatible entities':'Compatible devices',hm.devices.length)+(hm.error?'':hmLinked())+detailRow(hm.sample?'Sample time':'Last check',hm.at?stamp(hm.at):'-'):'')+
     '<div class="buttons">'+(active?
       (hm.error?'':action('hm:map','Assign meters','primary'))+
       (hm.sample?'':action('hm:refresh','Refresh','secondary'))+
@@ -181,17 +220,17 @@ function hmConnection(){
     <label>${assistant?'Long-lived access token':'Read-only API key'}<input name="secret" required type="password" maxlength="4096" autocomplete="off" placeholder="Paste your ${assistant?'token':'key'} here"></label>
     <small id="hmError" class="gold" role="alert">${esc(hm.error)}</small>
     <button class="primary" ${hm.pending?'disabled':''}>${hm.pending?'Connecting…':'Connect '+hmName()}</button>
-  </form>`:`<p>Start <b>Start_RAVEN.cmd</b> on Windows or run <b>node server.cjs</b> in the extracted folder. Open <a href="http://127.0.0.1:${residence?8792:8793}/">the local dashboard</a> to connect hardware.</p>`;
+  </form>`:hmLocalSteps(hm.provider);
   const guide=assistant?`<ol class="hmSteps">
     <li>In Home Assistant, check that your meters appear under Settings → Devices &amp; services → Entities.</li>
     <li>Under Profile → Security, create a long-lived access token. Use a dedicated non-admin account where possible. The token can grant more access than RAVEN uses.</li>
     <li>Enter the local IPv4 address. If the certificate uses a DNS name, enter that name too. Choose 443 only for an HTTPS proxy.</li>
-    <li>After connecting, select the entities that supply your meter readings.</li></ol>
+    <li>RAVEN matches compatible entities automatically. Check the results under Devices.</li></ol>
     <a href="https://www.home-assistant.io/docs/authentication/#managing-account-access" target="_blank" rel="noopener noreferrer">Home Assistant token guide ↗</a>`:
     `<ol class="hmSteps">
     <li>Pair your meters, solar inverter, battery and other supported devices in Homey.</li>
     <li>In the <a href="https://my.homey.app/" target="_blank" rel="noopener noreferrer">Homey Web App</a>, open Settings → API Keys → New API Key. Grant read access to Devices only.</li>
-    <li>Find the hub's local IPv4 address in its network settings. After connecting, assign each reading to a dashboard tile.</li></ol>
+    <li>Find the hub’s local IPv4 address in its network settings. RAVEN matches compatible devices automatically when you connect.</li></ol>
     <a href="https://support.homey.app/hc/en-us/articles/8178797067292" target="_blank" rel="noopener noreferrer">Homey API key guide ↗</a>`;
   return `<div class="hmSetupTools"><div class="hmProviders" role="group" aria-label="Connection type">${providers}</div>${hardwareButton()}</div>
     <div class="columns">${panel(heading('Connect '+hmName(),badge('Read only'))+
@@ -205,7 +244,8 @@ function hmDeviceList(){
       const stale=hmStale(c,hm.sample?Date.parse(hm.at):Date.now());
       const value=stale||c.value===null?'—':typeof c.value==='boolean'?(c.value?'On':'Off'):esc(c.value+' '+c.units);
       const hint=stale?'Outdated · ':c.lastUpdated?'':'Update time unknown';
-      return `<div class="detail"><span>${esc(c.title)}<small>${hint}${c.lastUpdated?dated(c.lastUpdated):''}</small></span><b>${value}</b></div>`;
+      const linked=hmFields.filter(k=>hm.bindings[k]?.id===hmKey(d,c)).map(k=>(hm.auto[k]?'Auto · ':'Assigned · ')+model.metrics[k].label);
+      return `<div class="detail"><span>${esc(c.title)}<small>${hint}${c.lastUpdated?dated(c.lastUpdated):''}</small>${linked.length?'<small class="hmLinked">'+esc(linked.join(', '))+'</small>':''}</span><b>${value}</b></div>`;
     }).join(''),'hmCard')).join('')}</div>`;
 }
 function hmDevices(){
@@ -236,7 +276,9 @@ function hmMapping(){
     const {unit,label}=model.metrics[k], selected=hm.bindings[k];
     const list=opts.filter(o=>hmSupports(k,o.c));
     const choices=list.map(({d,c,id})=>`<option value="${esc(id)}" ${selected?.id===id?'selected':''}>${esc(d.name+' · '+c.title+' · '+(c.value??'—')+' '+c.units+' · '+c.id)}</option>`).join('');
-    return `<div class="hmField"><label>${label} · ${unit}<select name="${k}"><option value="">${list.length?'Unassigned':'No compatible sensor'}</option>${choices}</select></label>
+    const tag=hm.auto[k]?'Auto':hm.ambiguous.includes(k)?'Choose source':'';
+    const missing=selected&&!list.some(o=>o.id===selected.id)?'<option value="'+esc(selected.id)+'" selected>Saved source unavailable</option>':'';
+    return `<div class="hmField"><label>${label} · ${unit}${tag?'<span class="hmLinked">'+tag+'</span>':''}<select name="${k}"><option value="">${list.length?'Unassigned':'No compatible sensor'}</option>${missing}${choices}</select></label>
       ${unit==='W'?`<label class="hmReverse"><input type="checkbox" name="${k}Reverse" ${selected?.reverse?'checked':''}> Reverse sign</label>`:''}</div>`;
   }).join('');
   showModal('hmDialog',hm.sample?'Assign sample meters':'Assign meters',`<p>Use a whole-home meter for site consumption. Choose net grid power with positive import and negative export. Solar generation should be positive. Reverse a reading if needed.</p>
@@ -284,9 +326,7 @@ function hmLoadPreview(){
   if(hmActive()||hm.pending)return;
   imported=null;
   hm={...hmBlank(hm.provider),...hmSimulate(),sample:true};
-  for(const [i,k] of ['solar','siteLoad','gridNet','batterySOC','garage','outdoor'].entries()){
-    const d=hm.devices[i];hm.bindings[k]={id:hmKey(d,d.capabilities[0]),reverse:false};
-  }
+  hmSyncMeters();
   hmSnapshot();navigate('devices');hmMapping();
 }
 async function hmPost(action,payload={},session=hm.session){
@@ -317,9 +357,12 @@ async function hmUpdate(force=false){
     if(current!==hm)return;
     if(data.hub!==hm.hub||(data.provider??'homey')!==hm.provider)
       throw Object.assign(Error('The connected system changed. Please reconnect.'),{status:401});
+    const previous=new Set(hm.devices.map(d=>d.id));
     Object.assign(hm,{at:data.at,devices:data.devices,error:''});
+    hmSyncMeters();
     hmSnapshot();
-    if(force)toast(hmName()+' checked');
+    const added=hm.devices.filter(d=>!previous.has(d.id)).length;
+    if(force)toast(added?added+' new device'+(added===1?'':'s')+' synced':hmName()+' is up to date');
   }catch(e){
     if(current!==hm)return;
     if([401,403].includes(e.status))hmClose();
@@ -388,10 +431,10 @@ async function hmConnect(form){
     if(hm!==current||!form.isConnected){
       await hmPost('disconnect',{},data.token);return;
     }
-    hm={...hmBlank(current.provider),session:data.token,hub:data.hub,at:data.at,devices:data.devices,bindings:state.bindings[data.hub]||{}};
+    hm={...hmBlank(current.provider),session:data.token,hub:data.hub,at:data.at,devices:data.devices};
+    hmSyncMeters();
     imported=null;hmSnapshot();navigate('devices');
-    if(hm.devices.length&&!Object.keys(hm.bindings).length)hmMapping();
-    else toast(hmName()+' connected');
+    toast(hmName()+' connected · '+hm.devices.length+' compatible '+(hmEntities()?'entities':'devices'));
   }catch(e){
     if(hm===current){
       hm.error=e.message;
@@ -438,9 +481,22 @@ async function hmSubmit(form){
       const id=f.get(k);
       if(id)bindings[k]={id,reverse:f.has(k+'Reverse')};
     }
-    if(JSON.stringify(bindings)!==JSON.stringify(hm.bindings))hm.samples=[];
+    const skipped=new Set(state.unassigned?.[hm.hub]||[]);
+    let changed=false;
+    for(const k of hmFields){
+      if(JSON.stringify(bindings[k])===JSON.stringify(hm.bindings[k]))continue;
+      changed=true;
+      if(bindings[k])skipped.delete(k);else skipped.add(k);
+      delete hm.auto[k];
+    }
+    if(changed)hm.samples=[];
     hm.bindings=bindings;
-    if(!hm.sample){state.bindings[hm.hub]=bindings;if(!persist())toast('Assignments apply to this tab only.')}
+    hm.ambiguous=hm.ambiguous.filter(k=>!bindings[k]);
+    if(!hm.sample){
+      state.bindings[hm.hub]=Object.fromEntries(Object.entries(bindings).filter(([k])=>!hm.auto[k]));
+      (state.unassigned??={})[hm.hub]=[...skipped];
+      if(!persist())toast('Assignments apply to this tab only.');
+    }
     hmSnapshot();imported=null;navigate('overview');
     if(!hm.sample&&Date.now()-Date.parse(hm.at)>30000)hmUpdate();
   }

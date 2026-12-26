@@ -5,7 +5,7 @@ const {createBridge}=require('./homey.cjs');
 const {cleanCopy}=require('./release.cjs');
 const hasOffice=fs.existsSync(path.join(__dirname,'office','index.html'));
 const personal=['personal.html','personal.js'].every(name=>fs.existsSync(path.join(__dirname,'home',name)));
-const types={'.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.js':'text/javascript; charset=utf-8','.css':'text/css','.png':'image/png','.cjs':'application/octet-stream'};
+const types={'.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.js':'text/javascript; charset=utf-8','.css':'text/css','.png':'image/png','.cjs':'application/octet-stream','.webmanifest':'application/manifest+json'};
 // A public installation has its own browser origin, separate from the private office.
 const port=personal||hasOffice?8792:8793;
 const base='127.0.0.1:'+port;
@@ -15,7 +15,7 @@ const home='http://'+base+startPage;
 const policy=[
   "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
   "connect-src 'self'", "img-src 'self' blob: data:", "font-src 'self'",
-  "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'"
+  "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'", "manifest-src 'self'"
 ].join('; ');
 function handler(req,res){
   res.setHeader('Cache-Control','no-store');

@@ -1,4 +1,4 @@
-# RAVEN OS Home 0.4
+# RAVEN OS Home 0.5
 
 Create a local home dashboard with your own property photos, devices and energy charts. RAVEN reads compatible measurements from Homey Pro or Home Assistant. Each household runs a separate copy. No RAVEN account or subscription is required.
 
@@ -9,6 +9,10 @@ On GitHub, use **Code → Download ZIP** for the current version. Extract the fo
 You can also run the local server, then choose **Settings → Download clean copy**. RAVEN compares the bundled files with the original release checksum and rebuilds the ZIP on this computer. Extra files are never included. If a required file has changed, use your original ZIP. This check helps prevent accidental sharing of edited source files. It does not authenticate the publisher.
 
 ## Try it without equipment
+
+For a quick check, choose **Connect hardware → Try sample meters**. Six fields should be filled automatically. Choose **Save and view dashboard**. Solar should read **3.84 kW** and the battery should show **74%**. These are sample values. End the preview in Devices before connecting real equipment.
+
+On iPhone or Android, open the live web app in Safari or Chrome and choose **Add to Home Screen** from Share or the browser menu. Open the dashboard online once before trying the offline view. The web preview supports sample meters and local photos. For real readings, use the local computer app or a native build on your home network. Each installation keeps its own settings.
 
 1. Extract the ZIP. Open `home/index.html` in a current Chrome or Edge browser.
 2. Enter a home name, choose **Set up my home**, then **Try sample meters**. Review the assignments and choose **Save and view dashboard**.
@@ -39,14 +43,14 @@ Use temporary pairing codes in the hub app. Never paste them or third-party acco
 4. Pair your hardware in Homey first. This connector targets the local API on Homey Pro (Early 2023 and 2026) and Homey Pro mini. Check the [Homey API key guide](https://support.homey.app/hc/en-us/articles/8178797067292-Create-and-use-API-Keys-on-Homey-Pro) for model and firmware requirements. A cloud-only account or a Bridge alone cannot provide the local endpoint used here.
 5. On the same network, open the [Homey Web App](https://my.homey.app/) and go to **Settings → API Keys → New API Key**. Use a dedicated key with read access to Devices only. Decline any browser prompt to save it.
 6. In RAVEN, open **Devices**. Enter the hub’s private IPv4 address and API key. Choose **Connect Homey Pro**. RAVEN only requests the device list over verified HTTPS. It never issues commands to equipment.
-7. Use **Assign meters** to select the correct sensor for each tile. Check your choices against the numbers in your hub. You can leave fields blank.
+7. Check the detected readings against your hub. RAVEN adds compatible devices and automatically matches unambiguous English and German meter names. Choose **Assign meters** to resolve conflicts or reverse a sign. Leave a field blank to remove a match. Your changes stay in this browser.
 
 ## Connect Home Assistant
 
 1. Make sure your sensors are visible in Home Assistant. Use a dedicated account with the least access you can grant. In the account profile, open **Security** and create a [long-lived access token](https://www.home-assistant.io/docs/authentication/#managing-account-access). Keep it secret. It can grant more permissions than RAVEN uses.
 2. Select **Connect hardware → Home Assistant**. Enter the private IPv4 address and HTTPS port (8123 or 443). If the certificate identifies the server by name, also enter the matching hostname. The certificate must be trusted by Node.js. Do not expose a new port to the internet.
 3. If both services run on the same computer, you can instead use 127.0.0.1 on port 8123 with HTTP. Unencrypted connections to other computers are disabled.
-4. Enter the token and connect. RAVEN requests [entity states](https://developers.home-assistant.io/docs/api/rest/) from the server and filters them to supported readings. Use **Assign meters** to map sensors. To switch hubs, disconnect the current one first.
+4. Enter the token and connect. RAVEN requests [entity states](https://developers.home-assistant.io/docs/api/rest/) from the server and automatically maps supported readings. Check the choices in **Assign meters**. To switch hubs, disconnect the current one first.
 
 ## Assign meters
 
