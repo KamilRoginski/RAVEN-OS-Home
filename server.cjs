@@ -66,10 +66,12 @@ if(require.main===module){
     console.log('Home dashboard  '+home);
     if(hasOffice)console.log('Agent office    http://'+base+'/office/');
     console.log('Keep this window open while using RAVEN. Press Ctrl+C to stop.');
-    if(process.argv.includes('--open')){
+    const openOffice=hasOffice&&process.argv.includes('--office');
+    if(process.argv.includes('--open')||openOffice){
+      const page=openOffice?'http://'+base+'/office/':home;
       const program=process.platform==='win32'?'explorer.exe':process.platform==='darwin'?'open':'xdg-open';
-      const child=spawn(program,[home],{windowsHide:true,stdio:'ignore'});
-      child.on('error',()=>console.log('Open '+home+' in your browser.'));
+      const child=spawn(program,[page],{windowsHide:true,stdio:'ignore'});
+      child.on('error',()=>console.log('Open '+page+' in your browser.'));
       child.unref();
     }
   });
