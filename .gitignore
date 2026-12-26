@@ -1,9 +1,0 @@
-node_modules/
-.env
-.env.*
-*.pem
-*.key
-private/
-*.zip
-.DS_Store
-Thumbs.db
