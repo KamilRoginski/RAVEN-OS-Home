@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090e15">
+  <meta name="color-scheme" content="dark">
+  <title>RAVEN OS · Home overview</title>
+  <link rel="icon" href="assets/raven.svg">
+  <link rel="preload" href="assets/residence.png" as="image">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="homey.css">
+  <script defer src="model.js"></script>
+  <script defer src="commands.js"></script>
+  <script defer src="icons.js"></script>
+  <script defer src="data.js"></script>
+  <script defer src="homey-ui.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <aside id="side"></aside>
+  <div id="shade" data-action="menu-close"></div>
+  <main>
+    <header id="head"></header>
+    <div id="content" tabindex="-1"></div>
+  </main>
+  <button class="mobileAsk" data-action="ask" aria-label="Ask RAVEN"></button>
+  <dialog id="modal"></dialog>
+  <div id="toast" role="status"></div>
+  <input hidden type="file" id="json" accept="application/json,.json">
+  <input hidden type="file" id="photo" accept="image/png,image/webp,image/jpeg">
+</body>
+</html>

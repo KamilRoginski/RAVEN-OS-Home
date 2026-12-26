@@ -1,0 +1,491 @@
+'use strict';
+
+// The household profile and meter IDs live in this browser. The session and
+// measurements exist only in this tab, including during the guided preview.
+const hmPages=['overview','energy','devices','settings'];
+const hmHosted=['http://127.0.0.1:8792','http://127.0.0.1:8793'].includes(location.origin);
+const hmFields=Object.keys(model.metrics);
+const hmWatts={W:1,kW:1000,MW:1000000,mW:.001};
+const hmProviders={homey:'Homey Pro',assistant:'Home Assistant'};
+const hmBlank=(provider='homey')=>({provider,session:'',hub:'',at:null,devices:[],bindings:{},samples:[],pending:false,error:'',sample:false});
+let hm=hmBlank();
+const hmName=()=>hmProviders[hm.provider];
+const hmEntities=()=>!hm.sample&&hm.provider==='assistant';
+const hmActive=()=>Boolean(hm.session||hm.sample);
+const hmHasData=()=>hm.samples.some(s=>Object.values(s.values).some(finite));
+const hmLabel=()=>hm.sample?'Sample meters':hm.error?hmName()+' offline':hm.session?hmName()+' connected':'Disconnected';
+const hmBadge=()=>action(imported?'data':'nav:devices',badge(imported?'Imported file':hmLabel(),imported||hm.sample?'demo':hm.session&&!hm.error?'green':''),'dataBtn');
+const hmStatus=()=>badge(hmLabel(),hm.sample?'demo':hm.session&&!hm.error?'green':'');
+const hmKey=(d,c)=>JSON.stringify([d.id,c.id]);
+const hmOptions=()=>hm.devices.flatMap(d=>d.capabilities.map(c=>({d,c,id:hmKey(d,c)})));
+function hmSupports(k,c){
+  const unit=model.metrics[k].unit;
+  if(unit==='W')return Object.hasOwn(hmWatts,c.units);
+  if(unit==='°C')return ['°C','°F'].includes(c.units);
+  return unit===c.units;
+}
+function hmStale(c,now=Date.now()){
+  if(!c.lastUpdated)return false;
+  const elapsed=now-Date.parse(c.lastUpdated);
+  return elapsed < -300000 || (Object.hasOwn(hmWatts,c.units)&&elapsed>900000);
+}
+function hmValue(k,o,reverse,now){
+  if(!o||!o.d.available||!finite(o.c.value)||!hmSupports(k,o.c)||hmStale(o.c,now))return null;
+  const {units,value}=o.c;
+  let v=units==='°F'?(value-32)*5/9:value*(hmWatts[units]??1);
+  if(reverse&&model.metrics[k].unit==='W')v=-v;
+  if(!finite(v)||Math.abs(v)>1e9||
+    (['siteLoad','solar','garage','batterySOC','compressor'].includes(k)&&v<0)||
+    (k==='batterySOC'&&v>100))return null;
+  return +v.toFixed(3);
+}
+function hmSnapshot(){
+  if(hm.sample&&!hm.samples.length)hm.samples=hmDemoHistory();
+  const options=new Map(hmOptions().map(o=>[o.id,o]));
+  const values={};
+  for(const k of hmFields){
+    const binding=hm.bindings[k];
+    values[k]=hmValue(k,options.get(binding?.id),binding?.reverse,Date.parse(hm.at));
+  }
+  if(!hmHasData()&&!Object.values(values).some(finite))return;
+  hm.samples=hm.samples.filter(s=>s.at<hm.at&&Date.parse(hm.at)-Date.parse(s.at)<=86400000).slice(-2879);
+  hm.samples.push({at:hm.at,values});
+}
+function hmReadings(){
+  const samples=hm.samples.length?hm.samples:[{at:new Date().toISOString(),values:{}}];
+  return {schemaVersion:1,source:hm.sample?'RAVEN · sample meters':hmName()+' · read only',samples};
+}
+function hmSource(){
+  return `<div class="source"><b>${hmLabel()}</b><small>${hm.at?(hm.sample?'Scenario at ':'Last check ')+dated(hm.at)+' · '+hm.samples.length+' snapshots in this tab':'Choose Devices to set up a local connection.'}</small></div>`;
+}
+function hmWelcome(){
+  document.title='RAVEN OS · Welcome';
+  $('#head').replaceChildren();
+  $('#side').replaceChildren();
+  $('#content').innerHTML=`<div class="hmWelcome">
+    <div class="hmCover">
+      <div class="brand"><img src="assets/raven.svg" alt=""><b>RAVEN</b><span>OS</span></div>
+      <div class="hmViewTag">${icon('layers',17)} Sample property</div>
+    </div>
+    <div class="hmIntro">
+      <div class="hmKicker">${icon('overview',17)} Household setup</div>
+      <h1>Make RAVEN <br>your own.</h1>
+      <p>Connect Homey Pro or Home Assistant, or explore a sample home. You can add your own aerial photos anytime.</p>
+      <form id="hmWelcome" class="hmForm">
+        <label>Home name<input name="home" required maxlength="48" placeholder="My home" autocomplete="off"></label>
+        <label>Location label <span>Optional</span><input name="place" maxlength="64" placeholder="Town or neighborhood" autocomplete="off"></label>
+        <button class="primary">Set up my home ${icon('next',18)}</button>
+        ${hardwareButton()}
+        ${action('hm:demo','Explore the demo','secondary')}
+      </form>
+      <small class="hmPrivacy">${icon('lock',15)}<span>Your profile, photos and meter choices stay in this browser.</span></small>
+    </div>
+  </div>`;
+}
+function hmHouseholdPanel(){
+  const notice=residence?
+    'Your photos, settings and meter assignments stay in this browser. Resetting restores your private defaults. <a href="index.html">Open the previous local profile</a>.':
+    'Use one browser profile per home. Share the original RAVEN OS ZIP so each person can connect their own equipment.';
+  return panel(heading('Household',state.household?hmStatus():badge('Demo','demo'))+
+    '<p>'+notice+'</p><div class="buttons">'+
+    hardwareButton()+
+    (state.household?action('nav:devices','Manage devices','secondary'):action('hm:setup','Set up my home','secondary'))+
+    action('hm:forget',residence?'Reset local changes':'Remove local profile','link')+'</div>','hmHousehold');
+}
+function hmSettings(){
+  return hmHouseholdPanel()+
+    panel(heading('Share RAVEN OS',icon('devices',21))+
+      '<p>Give someone a fresh start with the sample house. The ZIP excludes your home profile, readings, key and agent activity.</p>'+
+      (hmHosted?action('hm:share','Download clean copy','secondary'):
+        '<small>Share the original ZIP or start the local RAVEN server to download a fresh copy.</small>'));
+}
+function hmPins(v){
+  if(residence&&!imported&&!hmHasData()){
+    return [['sun','Solar'],['grid','Grid'],['overview','Home'],['battery','Battery']].map(([glyph,title])=>['energy',glyph,title,title]);
+  }
+  return [
+    ['energy','sun',power(v.solar)+' kW','Solar generation'],
+    ['energy','grid',(finite(v.gridNet)?(v.gridNet<0?'↑ ':'↓ '):'')+power(v.gridNet)+' kW',gridLabel(v.gridNet)],
+    ['energy','overview',power(v.siteLoad)+' kW','Total consumption'],
+    ['energy','battery',metric('batterySOC',v.batterySOC),'Battery charge']
+  ];
+}
+function hmOverview(){
+  const v=nowValues();
+  const summary=imported?panel(heading('Imported file')+sourceInfo()+dataActions()):hmSummary();
+  if(residence&&!imported&&!hmHasData()){
+    const equipment=residence.equipment.map(([glyph,label,value])=>
+      detailRow(icon(glyph,18)+esc(label),esc(value))).join('');
+    return `<div class="dashboard">${mapHtml()}
+      ${panel(heading(esc(residence.owner)+'’s home',badge('Profile'))+equipment+
+        '<small>Saved equipment details. No live readings.</small>','hmEquipment')}
+      ${summary}
+      ${panel(heading('Energy history',action('nav:energy','Energy','link'))+
+        '<p>Import a meter file to see generation, demand and battery levels without a hub.</p>'+dataActions())}
+    </div>`;
+  }
+  const k=['garage','outdoor','hotWater','compressor'];
+  return `<div class="dashboard">${mapHtml()}${energyPanel()}${summary}
+    ${panel(heading('Other readings',action('nav:devices','Devices','link'))+
+      k.map(key=>detailRow(model.metrics[key].label,metric(key,v[key]))).join(''))}</div>`;
+}
+function hmEnergyDetails(v){
+  return panel(heading('Meter readings',imported?'':action('hm:map','Assign meters','link'))+
+    ['gridNet','garage','outdoor','hotWater','compressor'].map(k=>detailRow(k==='gridNet'?gridLabel(v[k]):model.metrics[k].label,metric(k,v[k]))).join(''));
+}
+function hmNoEnergy(){
+  return `<div class="stack">${hmSummary()}${panel(heading('Reading history')+'<p>Charts begin with the first usable meter reading. To review a saved file, import a PRMGR Observatory JSON export.</p>'+dataActions())}</div>`;
+}
+function hmSummary(){
+  const active=hmActive(), warning=hm.error?`<p class="gold" role="alert">${esc(hm.error)}</p>`:'';
+  let tip='Connect Homey Pro or Home Assistant for local, read-only measurements.';
+  if(hm.sample)tip='This simulated day ends at 13:00. End the preview to connect your own equipment.';
+  else if(active&&!Object.keys(hm.bindings).length)tip='Choose the sensors that supply your dashboard. Leave missing meters unassigned.';
+  else if(active&&!hmHasData()&&!warning)tip='No current measurements. Check availability, units and sign direction in Devices.';
+  else if(active)tip='RAVEN checks readings every 30 seconds while this tab is visible.';
+  const title=hm.sample?'Meter preview':active?hmName():'Hardware';
+  const status=active&&!hm.sample?badge(hm.error?'Offline':'Read only',hm.error?'demo':'green'):hmStatus();
+  return panel(heading(title,status)+warning+`<p>${tip}</p>`+
+    (active?detailRow(hmEntities()?'Compatible entities':'Compatible devices',hm.devices.length)+detailRow(hm.sample?'Sample time':'Last check',hm.at?stamp(hm.at):'-'):'')+
+    '<div class="buttons">'+(active?
+      (hm.error?'':action('hm:map','Assign meters','primary'))+
+      (hm.sample?'':action('hm:refresh','Refresh','secondary'))+
+      action('hm:disconnect',hm.sample?'End preview':'Disconnect','link')+hardwareButton():
+      hardwareButton()+action('hm:sample','Try sample meters','secondary'))+'</div>');
+}
+
+function hmChooseProvider(provider){
+  if(!Object.hasOwn(hmProviders,provider))return;
+  if(hmActive()){
+    navigate('devices');
+    if(hm.sample)return toast('End the preview before connecting hardware.');
+    if(provider!==hm.provider)toast('Disconnect '+hmName()+' before connecting '+hmProviders[provider]+'.');
+    return;
+  }
+  if(hm.pending)return toast('Wait for the connection attempt to finish.');
+  hm=hmBlank(provider);
+  navigate('devices');
+  $('#hmConnect input[name="address"]')?.focus({preventScroll:true});
+}
+
+function hmConnection(){
+  const assistant=hmEntities();
+  const providers=Object.entries(hmProviders).map(([id,name])=>
+    action('hm:'+id,name,'','aria-pressed="'+(hm.provider===id)+'"')).join('');
+  const connection=hmHosted?`<form id="hmConnect" class="hmForm" method="post" autocomplete="off">
+    <label>${hmName()} IPv4 address<input name="address" maxlength="15" required inputmode="decimal" placeholder="192.168.1.20" spellcheck="false"></label>
+    ${assistant?`<div class="hmEndpoint">
+      <label>Certificate hostname <span>Optional</span><input name="hostname" maxlength="253" placeholder="ha.example.com" spellcheck="false" autocapitalize="off"></label>
+      <label>Port<select name="port"><option value="8123">8123</option><option value="443">443</option></select></label>
+    </div><small id="hmTransport">LAN connections require HTTPS. Use 127.0.0.1 for HTTP on this computer.</small>`:''}
+    <label>${assistant?'Long-lived access token':'Read-only API key'}<input name="secret" required type="password" maxlength="4096" autocomplete="off" placeholder="Paste your ${assistant?'token':'key'} here"></label>
+    <small id="hmError" class="gold" role="alert">${esc(hm.error)}</small>
+    <button class="primary" ${hm.pending?'disabled':''}>${hm.pending?'Connecting…':'Connect '+hmName()}</button>
+  </form>`:`<p>Start <b>Start_RAVEN.cmd</b> on Windows or run <b>node server.cjs</b> in the extracted folder. Open <a href="http://127.0.0.1:${residence?8792:8793}/">the local dashboard</a> to connect hardware.</p>`;
+  const guide=assistant?`<ol class="hmSteps">
+    <li>In Home Assistant, check that your meters appear under Settings → Devices &amp; services → Entities.</li>
+    <li>Under Profile → Security, create a long-lived access token. Use a dedicated non-admin account where possible. The token can grant more access than RAVEN uses.</li>
+    <li>Enter the local IPv4 address. If the certificate uses a DNS name, enter that name too. Choose 443 only for an HTTPS proxy.</li>
+    <li>After connecting, select the entities that supply your meter readings.</li></ol>
+    <a href="https://www.home-assistant.io/docs/authentication/#managing-account-access" target="_blank" rel="noopener noreferrer">Home Assistant token guide ↗</a>`:
+    `<ol class="hmSteps">
+    <li>Pair your meters, solar inverter, battery and other supported devices in Homey.</li>
+    <li>In the <a href="https://my.homey.app/" target="_blank" rel="noopener noreferrer">Homey Web App</a>, open Settings → API Keys → New API Key. Grant read access to Devices only.</li>
+    <li>Find the hub's local IPv4 address in its network settings. After connecting, assign each reading to a dashboard tile.</li></ol>
+    <a href="https://support.homey.app/hc/en-us/articles/8178797067292" target="_blank" rel="noopener noreferrer">Homey API key guide ↗</a>`;
+  return `<div class="hmSetupTools"><div class="hmProviders" role="group" aria-label="Connection type">${providers}</div>${hardwareButton()}</div>
+    <div class="columns">${panel(heading('Connect '+hmName(),badge('Read only'))+
+      '<p>The local server keeps your '+(assistant?'token':'key')+' in memory for this session. RAVEN only reads device data.</p>'+connection)}
+    ${panel(heading('Before you connect')+guide)}</div>`;
+}
+function hmDeviceList(){
+  if(!hm.devices.length)return panel(heading('Device list')+'<p>No supported readings found. Check your devices and read access in '+hmName()+', then refresh.</p>');
+  return `<div class="hmList">${hm.devices.map(d=>panel(heading(esc(d.name),badge(d.available?'Available':'Offline',d.available?'green':'demo'))+
+    d.capabilities.map(c=>{
+      const stale=hmStale(c,hm.sample?Date.parse(hm.at):Date.now());
+      const value=stale||c.value===null?'—':typeof c.value==='boolean'?(c.value?'On':'Off'):esc(c.value+' '+c.units);
+      const hint=stale?'Outdated · ':c.lastUpdated?'':'Update time unknown';
+      return `<div class="detail"><span>${esc(c.title)}<small>${hint}${c.lastUpdated?dated(c.lastUpdated):''}</small></span><b>${value}</b></div>`;
+    }).join(''),'hmCard')).join('')}</div>`;
+}
+function hmDevices(){
+  if(!hmActive())return `<div class="stack">${hmConnection()}${panel(heading('No hub yet?')+
+    '<p>Practice connecting devices with a simulated household. You can also customize your property views without any equipment.</p><div class="buttons">'+
+    action('hm:sample','Try sample meters','primary')+action('nav:settings','Add home photos','secondary')+action('nav:overview','View dashboard','link')+'</div>')}</div>`;
+  return `<div class="stack"><div class="columns">${hmSummary()}
+    ${panel(heading('Dashboard meters',action('nav:overview','Open overview','link'))+
+      ['solar','siteLoad','batterySOC','gridNet'].map(k=>detailRow(model.metrics[k].label,metric(k,model.latest(hmReadings()).values[k]))).join(''))}
+    </div>${heading('Device readings',badge(hm.devices.length+' '+(hmEntities()?(hm.devices.length===1?'entity':'entities'):(hm.devices.length===1?'device':'devices'))))}
+    <small>${hm.sample?'Device times are simulated.':'Update times come from '+hmName()+'.'} Power older than 15 minutes is hidden. Cumulative energy in kWh stays separate from current power in W.</small>
+    ${hm.error?'':hmDeviceList()}</div>`;
+}
+function hmAnswer(topic,v,source,solar,load,battery,kw){
+  const answers={solar,usage:load,battery,grid:gridLabel(v.gridNet)+' is '+kw(v.gridNet)+'.',briefing:solar+' '+load+' '+battery,
+    climate:'Outdoor temperature is '+metric('outdoor',v.outdoor)+'.',garage:'Garage consumption is '+kw(v.garage)+'.'};
+  if(Object.hasOwn(answers,topic))return source+answers[topic];
+  if(topic==='time')return dated(Date.now());
+  if(topic==='identity')return 'I’m RAVEN, your local home assistant.';
+  if(topic==='help')return 'Try “Show devices”, “How much solar?” or “Give me a briefing”. Your household is read-only.';
+  return 'I don’t have this reading. Open Devices to check the available sensors.';
+}
+
+function hmMapping(){
+  if(!hmActive()||hm.error)return navigate('devices');
+  const opts=hmOptions();
+  const rows=hmFields.map(k=>{
+    const {unit,label}=model.metrics[k], selected=hm.bindings[k];
+    const list=opts.filter(o=>hmSupports(k,o.c));
+    const choices=list.map(({d,c,id})=>`<option value="${esc(id)}" ${selected?.id===id?'selected':''}>${esc(d.name+' · '+c.title+' · '+(c.value??'—')+' '+c.units+' · '+c.id)}</option>`).join('');
+    return `<div class="hmField"><label>${label} · ${unit}<select name="${k}"><option value="">${list.length?'Unassigned':'No compatible sensor'}</option>${choices}</select></label>
+      ${unit==='W'?`<label class="hmReverse"><input type="checkbox" name="${k}Reverse" ${selected?.reverse?'checked':''}> Reverse sign</label>`:''}</div>`;
+  }).join('');
+  showModal('hmDialog',hm.sample?'Assign sample meters':'Assign meters',`<p>Use a whole-home meter for site consumption. Choose net grid power with positive import and negative export. Solar generation should be positive. Reverse a reading if needed.</p>
+    <form id="hmMap" class="hmForm">${rows}
+    <small>Leave missing readings blank. Changing assignments resets this tab’s chart history.</small>
+    <button class="primary hmSave">Save and view dashboard</button></form>`);
+}
+// Keep the preview at a fixed, clearly labelled daytime snapshot. Only
+// simulate historical channels that have an assigned sample capability.
+function hmDemoHistory(){
+  const end=Date.parse(hm.at), options=hmOptions();
+  const devices=new Map(options.map(o=>[o.id,o]));
+  const data=model.demo(end).samples.slice(0,-1);
+  return data.map(({at,values:v})=>{
+    const weight=clamp(1-(end-Date.parse(at))/3600000,0,1);
+    const past={pv:v.solar===null?null:v.solar/1000,load:v.siteLoad,grid:v.gridNet,
+      storage:v.batterySOC,plug:v.garage,temp:v.outdoor};
+    const values={};
+    for(const k of hmFields){
+      const assignment=hm.bindings[k], o=devices.get(assignment?.id);
+      if(!o)continue;
+      const prev=o.c.id==='measure_power'&&o.d.id==='storage'?0:past[o.d.id];
+      const value=prev===null?null:prev*(1-weight)+o.c.value*weight;
+      values[k]=hmValue(k,{d:o.d,c:{...o.c,value,lastUpdated:at}},assignment.reverse,Date.parse(at));
+    }
+    return {at,values};
+  }).filter(s=>Object.values(s.values).some(finite));
+}
+function hmSimulate(){
+  const clock=new Date();
+  if(clock.getHours()<13)clock.setDate(clock.getDate()-1);
+  clock.setHours(13,0,0,0);
+  const at=clock.toISOString();
+  const device=(id,name,items)=>({id,name,available:true,capabilities:items.map(([id,title,units,value])=>({id,title,units,value,lastUpdated:at}))});
+  return {at,hub:'sample',devices:[
+    device('pv','Roof inverter',[['measure_power','Generation','kW',3.84],['meter_power','Lifetime yield','kWh',2409.4]]),
+    device('load','Home energy monitor',[['measure_power','Total demand','W',1960],['measure_voltage','Voltage','V',230.2],['measure_current','Current','A',8.52]]),
+    device('grid','Bidirectional meter',[['measure_power','Net grid','W',-880],['meter_power','Energy imported','kWh',822.3]]),
+    device('storage','Home battery',[['measure_battery','State of charge','%',74],['measure_power','Charging','W',1000]]),
+    device('plug','Garage outlet',[['measure_power','Power','W',120],['onoff','Outlet','',true]]),
+    device('temp','Garden sensor',[['measure_temperature','Outdoor air','°C',16.5]])
+  ]};
+}
+function hmLoadPreview(){
+  if(hmActive()||hm.pending)return;
+  imported=null;
+  hm={...hmBlank(hm.provider),...hmSimulate(),sample:true};
+  for(const [i,k] of ['solar','siteLoad','gridNet','batterySOC','garage','outdoor'].entries()){
+    const d=hm.devices[i];hm.bindings[k]={id:hmKey(d,d.capabilities[0]),reverse:false};
+  }
+  hmSnapshot();navigate('devices');hmMapping();
+}
+async function hmPost(action,payload={},session=hm.session){
+  if(!hmHosted)throw Error('Start the local RAVEN server first.');
+  const headers={'Content-Type':'application/json'};
+  if(session)headers['X-Raven-Session']=session;
+  let res,data;
+  try{
+    res=await fetch('/homey/'+action,{method:'POST',mode:'same-origin',redirect:'error',headers,
+      body:JSON.stringify(payload),signal:AbortSignal.timeout(14000),keepalive:action==='disconnect'});
+    data=await res.json();
+  }catch{throw Error('Local server unavailable. Check the RAVEN window and retry.')}
+  if(!res.ok)throw Object.assign(Error(data.error||'Connection request failed.'),{status:res.status});
+  return data;
+}
+function hmClose(){
+  const session=hm.session;
+  hm=hmBlank(hm.provider);
+  if(session)return hmPost('disconnect',{},session).catch(e=>{
+    if(e.status!==401)toast('Local view cleared. Stop the server to end any remaining session.');
+  });
+}
+async function hmUpdate(force=false){
+  if(hm.pending||!hm.session)return;
+  const current=hm;current.pending=true;
+  try{
+    const data=await hmPost('read');
+    if(current!==hm)return;
+    if(data.hub!==hm.hub||(data.provider??'homey')!==hm.provider)
+      throw Object.assign(Error('The connected system changed. Please reconnect.'),{status:401});
+    Object.assign(hm,{at:data.at,devices:data.devices,error:''});
+    hmSnapshot();
+    if(force)toast(hmName()+' checked');
+  }catch(e){
+    if(current!==hm)return;
+    if([401,403].includes(e.status))hmClose();
+    hm.error=e.message;hm.devices=[];hm.samples=[];hm.at=null;
+  }finally{
+    current.pending=false;
+  }
+  if(hm.error&&mode==='hmDialog')closeModal();
+  if(page!=='settings')render();
+  else{
+    header();
+    // Preserve in-progress edits in the residence form during polling.
+    const household=$('#content .hmHousehold'), source=$('#content .source');
+    if(household)household.outerHTML=hmHouseholdPanel();
+    if(source&&!imported){
+      const buttons=source.nextElementSibling;
+      source.outerHTML=hmSource();
+      if(buttons?.classList.contains('buttons'))buttons.outerHTML=dataActions();
+    }
+  }
+}
+function hmPrivateIP(address){
+  const parts=address.split('.');
+  if(parts.length!==4||parts.some(s=>!/^(0|[1-9]\d{0,2})$/.test(s)||Number(s)>255))return false;
+  const [a,b]=parts.map(Number);
+  return a===10||(a===172&&b>=16&&b<=31)||(a===192&&b===168);
+}
+function hmAddressChanged(input){
+  const form=input.form;
+  if(form?.id!=='hmConnect'||input.name!=='address'||!form.elements.port)return;
+  const local=input.value.trim()==='127.0.0.1';
+  form.querySelector('.hmEndpoint').hidden=local;
+  form.elements.port.disabled=local;
+  form.elements.hostname.disabled=local;
+  form.querySelector('#hmTransport').textContent=local?
+    'Using HTTP on port 8123. Home Assistant must run on this computer.':
+    'LAN connections require HTTPS. Use 127.0.0.1 for HTTP on this computer.';
+}
+async function hmConnect(form){
+  if(hm.pending||hmActive()||!hmHosted)return;
+  const fields=form.elements;
+  const address=fields.address.value.trim(), key=fields.secret.value.trim();
+  const local=hmEntities()&&address==='127.0.0.1';
+  const error=form.querySelector('#hmError');
+  if(!local&&!hmPrivateIP(address)){
+    error.textContent='Enter the private IPv4 address of '+hmName()+(hmEntities()?' or 127.0.0.1 for this computer.':'.');
+    fields.address.focus();return;
+  }
+  if(!key){error.textContent='Enter your '+(hmEntities()?'access token.':'API key.');fields.secret.focus();return}
+  const payload={provider:hm.provider,address,key};
+  if(hmEntities()){
+    payload.port=local?8123:Number(fields.port.value);
+    payload.hostname=local?'':fields.hostname.value.trim();
+  }
+  const current=hm;current.pending=true;
+  const button=form.querySelector('button');
+  button.disabled=true;button.textContent='Connecting…';
+  error.textContent='';
+  fields.secret.value='';
+  try{
+    const data=await hmPost('connect',payload);
+    if(!data.token||!data.hub||!Array.isArray(data.devices)||(data.provider??'homey')!==current.provider){
+      if(data.token)await hmPost('disconnect',{},data.token);
+      throw Error('Unexpected connection response. Restart the local server and try again.');
+    }
+    if(hm!==current||!form.isConnected){
+      await hmPost('disconnect',{},data.token);return;
+    }
+    hm={...hmBlank(current.provider),session:data.token,hub:data.hub,at:data.at,devices:data.devices,bindings:state.bindings[data.hub]||{}};
+    imported=null;hmSnapshot();navigate('devices');
+    if(hm.devices.length&&!Object.keys(hm.bindings).length)hmMapping();
+    else toast(hmName()+' connected');
+  }catch(e){
+    if(hm===current){
+      hm.error=e.message;
+      error.textContent=e.message;
+      button.disabled=false;button.textContent='Connect '+hmName();
+    }
+  }finally{
+    current.pending=false;
+    const replacement=$('#hmConnect button');
+    if(hm===current&&!form.isConnected&&replacement){
+      replacement.disabled=false;replacement.textContent='Connect '+hmName();
+    }
+  }
+}
+function hmStart(){
+  document.addEventListener('input',event=>hmAddressChanged(event.target));
+  setInterval(()=>{if(!document.hidden&&hm.session&&mode!=='hmDialog')hmUpdate()},30000);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&hm.session&&Date.now()-Date.parse(hm.at)>30000)hmUpdate();
+  });
+  window.addEventListener('pagehide',()=>{
+    const secret=$('#hmConnect input[name="secret"]');
+    if(secret)secret.value='';
+    hmClose();
+  });
+  window.addEventListener('pageshow',e=>{if(e.persisted&&state.household)render()});
+  window.addEventListener('storage',e=>{
+    if(e.key===profileStore&&!e.newValue){hmClose();location.reload()}
+  });
+}
+async function hmSubmit(form){
+  if(form.id==='hmConnect')return hmConnect(form);
+  const f=new FormData(form);
+  if(form.id==='hmWelcome'){
+    const name=f.get('home').trim();
+    if(!name)return toast('Enter a home name');
+    state={...defaults,name,location:f.get('place').trim(),started:true,household:true,log:[],routines:[],positions:{},bindings:{}};
+    if(!persist())toast('Storage unavailable. Changes apply to this tab only.');
+    imported=null;navigate('devices');return;
+  }
+  if(form.id==='hmMap'&&hmActive()){
+    const bindings={};
+    for(const k of hmFields){
+      const id=f.get(k);
+      if(id)bindings[k]={id,reverse:f.has(k+'Reverse')};
+    }
+    if(JSON.stringify(bindings)!==JSON.stringify(hm.bindings))hm.samples=[];
+    hm.bindings=bindings;
+    if(!hm.sample){state.bindings[hm.hub]=bindings;if(!persist())toast('Assignments apply to this tab only.')}
+    hmSnapshot();imported=null;navigate('overview');
+    if(!hm.sample&&Date.now()-Date.parse(hm.at)>30000)hmUpdate();
+  }
+}
+async function hmHandle(arg){
+  switch(arg){
+    case 'homey':case 'assistant':return hmChooseProvider(arg);
+    case 'share':{
+      if(!hmHosted)return;
+      const button=$('[data-action="hm:share"]');
+      button.disabled=true;
+      try{
+        const response=await fetch('/clean-copy',{mode:'same-origin',redirect:'error',headers:{'X-Raven-Copy':'download'}});
+        if(!response.ok||response.headers.get('content-type')!=='application/zip')throw Error('Unable to verify the original app files. Share the unmodified ZIP you received.');
+        const link=document.createElement('a'),url=URL.createObjectURL(await response.blob());
+        link.href=url;link.download='RAVEN_OS_Homey.zip';link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+        toast('Clean copy ready. Share the downloaded ZIP.');
+      }finally{button.disabled=false}
+      return;
+    }
+    case 'setup':
+      if(state.household)return navigate('devices');
+      closeModal();wide=false;editing=false;imported=null;state.started=false;
+      document.body.classList.remove('full','menu');render();scrollTo(0,0);return;
+    case 'demo':
+      if(state.household)return;
+      state.started=true;state.name='Demo house';state.location='Simulated home';startDemoLog();persist();navigate('overview');return;
+    case 'map':return hmMapping();
+    case 'sample':return hmLoadPreview();
+    case 'refresh':return hmUpdate(true);
+    case 'disconnect':{
+      const reset=hmClose();imported=null;navigate('devices');await reset;return;
+    }
+    case 'forget':
+      return showModal('hmForget',residence?'Reset this home?':'Remove this profile?',`<p>This clears the local profile, photos, meter assignments, readings and demo preferences in this browser. Your equipment settings stay unchanged.${residence?' Your private defaults will be restored.':''}</p><div class="buttons">${action('close','Cancel','secondary')}${action('hm:clear',residence?'Reset home':'Remove profile','primary')}</div>`);
+    case 'clear':
+      await hmClose();
+      imported=null;
+      for(const k of Object.keys(views)){
+        await photoDb('delete',k);
+        if(images[k])URL.revokeObjectURL(images[k]);
+        delete images[k];
+      }
+      localStorage.removeItem(profileStore);
+      history.replaceState(null,'',location.href.split('#')[0]);location.reload();return;
+  }
+}

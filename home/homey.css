@@ -1,0 +1,86 @@
+/* Household onboarding and device inventory */
+a.navlink{display:flex;align-items:center;text-decoration:none}
+.hmEquipment .detail{padding:clamp(11px,1.56vh,17px) 0}
+.hmEquipment .detail span{display:inline-flex;align-items:center;gap:10px}
+.hmEquipment .detail svg{color:var(--accent)}
+.hmEquipment .detail b{text-align:right}
+.hmEquipment small{margin-top:16px}
+.firstRun #side,.firstRun #head,.firstRun .mobileAsk{display:none!important}
+.firstRun main{margin:0;padding:0}
+.firstRun #content{max-width:none;min-height:100dvh;display:grid;place-items:center;padding:4vw;background:radial-gradient(ellipse at 15% 60%,#112837 0,transparent 57%)}
+.hmWelcome{width:min(1160px,100%);display:grid;grid-template-columns:1.28fr 1fr;overflow:hidden;border:1px solid #2c3a49;border-radius:24px;background:var(--panel);box-shadow:0 32px 80px #0005}
+.hmCover{min-width:0;position:relative;background:linear-gradient(180deg,#04111fe3,transparent 31%,transparent 75%,#030d18bc),url(assets/residence.png) center center / cover}
+.hmCover .brand{padding:0 32px;letter-spacing:.14em}
+.hmViewTag,.hmKicker,.hmPrivacy{display:flex;gap:9px;align-items:center}
+.hmViewTag{position:absolute;left:34px;bottom:29px;color:#dce5ec;font-size:.85rem}
+.hmKicker{font-size:.76rem;color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-weight:600}
+.hmIntro{padding:clamp(30px,4vw,60px);min-width:0}
+.hmIntro h1{margin-top:16px;font-size:clamp(2.5rem,4vw,3.7rem);font-weight:550;line-height:1.04;letter-spacing:-.055em}
+.hmIntro>p{margin:19px 0 24px;font-size:.98rem}
+.hmPrivacy{margin-top:24px;line-height:1.5;font-size:.8rem;align-items:flex-start}
+.hmPrivacy svg{margin-top:2px}
+.hmForm{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.hmForm label{min-width:0;display:block;color:#d1dce9;font-size:.89rem}
+.hmForm label span{float:right;color:var(--faint);font-size:.8rem}
+.hmForm input,.hmForm select{display:block;width:100%;margin-top:7px;min-height:45px}
+.hmForm input::placeholder{color:#788a9f}
+.hmForm button{min-height:46px}
+.hmForm button.primary{margin-top:5px}
+.hmForm input:focus,.hmForm select:focus{outline-offset:0;outline:1px solid var(--accent)}
+.hmWelcome .hwButton{margin-top:0;background:#112e39;color:#91ebfb;border:1px solid #285867}
+.hmWelcome .hwButton:hover{background:#1b4051}
+.hmSetupTools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.hmProviders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:11px;padding:4px;gap:3px;background:var(--panel);border:1px solid var(--border)}
+.hmProviders button{padding:9px 16px;border:1px solid transparent;border-radius:8px;color:var(--gray);font-size:.89rem;font-weight:550;text-align:center}
+.hmProviders button:hover{background:var(--raised);color:var(--text)}
+.hmProviders button[aria-pressed=true]{color:var(--accent);border-color:#275767;background:#10313f}
+.hmEndpoint{display:grid;grid-template-columns:minmax(0,1fr) 100px;align-items:end;gap:14px}
+#hmTransport{margin-top:-6px}
+.hmSteps{padding-left:21px;color:var(--gray);line-height:1.65}
+.hmSteps li{padding-left:7px;margin:15px 0}
+.hmSteps li::marker{color:var(--accent);font-weight:600}
+#hmError:empty{display:none}
+.hmList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:var(--gap)}
+.hmCard,.user,.detail{overflow-wrap:anywhere}
+.user .avatar{flex-shrink:0}
+.hmCard .detail{font-variant-numeric:tabular-nums}
+.hmCard .detail b{font-size:.98rem;white-space:nowrap}
+.hmCard .detail small{margin-top:4px}
+.hmCard .heading{align-items:flex-start;margin-bottom:6px}
+.hmDialog{width:min(92vw,660px)}
+.hmForm button.hmSave{position:sticky;bottom:0;box-shadow:0 17px 0 8px var(--panel),0 -10px 14px 2px var(--panel)}
+.hmField{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) 122px;align-items:end}
+.hmForm label.hmReverse{display:flex;align-items:center;gap:7px;font-size:.83rem;min-height:45px;cursor:pointer}
+.hmReverse input{margin:0;width:17px;min-height:17px;accent-color:var(--accent)}
+@media(max-width:790px){
+  .firstRun #content{padding:0;align-items:start}
+  .hmWelcome{grid-template-columns:minmax(0,1fr);border:none;border-radius:0;min-height:100dvh;grid-template-rows:clamp(170px,29dvh,270px) 1fr}
+  .hmCover .brand{padding:0 20px;height:72px}
+  .hmViewTag{left:23px;bottom:14px;font-size:.75rem}
+  .hmIntro{padding:27px clamp(21px,7vw,55px) 32px}
+  .hmIntro h1{font-size:clamp(2.15rem,7vw,3rem);margin-top:13px}
+  .hmIntro h1 br{display:none}
+
+  .hmIntro>p{margin:12px 0 20px;font-size:.92rem}
+  .hmPrivacy{margin-top:18px}
+  .hmForm{gap:13px}
+}
+@media(max-width:590px){
+  .hmSetupTools{align-items:stretch;flex-direction:column;gap:10px}
+  .hmProviders button{padding:9px 4px;font-size:.81rem}
+  .hmEndpoint{grid-template-columns:minmax(0,1fr)}
+  .hmField{grid-template-columns:minmax(0,1fr);gap:4px}
+  .hmForm label.hmReverse{min-height:34px}
+  .hmForm input:not([type=checkbox]),.hmForm select{font-size:1rem}
+  .dataBtn .badge{white-space:normal;text-align:center}
+  .heading{flex-wrap:wrap}
+  .hmDialog{padding:16px}
+}
+
+@media(max-width:900px){
+  .household .mobileAsk{display:none!important}
+  .household main{padding-bottom:24px}
+}
+@media(max-width:590px){
+  .household .weather{display:none}
+}

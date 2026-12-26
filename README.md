@@ -1,0 +1,87 @@
+# RAVEN OS Home 0.3
+
+Create a local home dashboard with your own property photos, devices and energy charts. RAVEN reads compatible measurements from Homey Pro or Home Assistant. Each household runs a separate copy. No RAVEN account or subscription is required.
+
+On GitHub, use **Code → Download ZIP** for the current version. Extract the folder before opening the dashboard. For updates, stop the old server and start the new copy. Keep the same browser profile and local address to reuse settings and photos. The dashboard never installs updates automatically.
+
+**Share the original ZIP.** Each recipient should extract a fresh copy and enter their own details on their own computer. Keep API keys, browser profiles, personal photos and exported readings private.
+
+You can also run the local server, then choose **Settings → Download clean copy**. RAVEN compares the bundled files with the original release checksum and rebuilds the ZIP on this computer. Extra files are never included. If a required file has changed, use your original ZIP. This check helps prevent accidental sharing of edited source files. It does not authenticate the publisher.
+
+## Try it without equipment
+
+1. Extract the ZIP. Open `home/index.html` in a current Chrome or Edge browser.
+2. Enter a home name, choose **Set up my home**, then **Try sample meters**. Review the assignments and choose **Save and view dashboard**.
+3. Explore **Overview**, **Energy** and **Devices**. Use **End preview** to clear the sample readings. You can also select **Explore the demo** at first launch to try simulated switches, scenes and security features.
+
+For an actual connection, start with the local server below. File mode and the server have separate browser storage. Use server mode from the beginning if you want to keep the same household setup when you add a hub.
+
+## Connect hardware
+
+Start the local server using steps 1–3 below for either hub. Choose **Connect hardware** on the welcome screen or dashboard. Pick your hub if it already lists your devices. You can connect one hub at a time. RAVEN reads measurements and supported on/off states. Device controls, scenes, camera feeds, third-party accounts and automations do not transfer.
+
+| What you have | How to connect |
+| --- | --- |
+| Homey Pro | Select **Homey Pro**, then follow the key setup below. |
+| Home Assistant | Select **Home Assistant** and follow the token setup below. |
+| New Matter accessory | Add it to the [Homey](https://support.homey.app/hc/en-us/articles/12934291420060) or [Home Assistant](https://www.home-assistant.io/integrations/matter/) app first. Thread devices require a compatible border router. |
+| Apple Home | Share compatible Matter accessories with the hub. Check the [HomeKit Device guide](https://www.home-assistant.io/integrations/homekit_controller/) for other accessories. |
+| Google Home | Use [Matter sharing](https://support.google.com/googlehome/answer/13127223?hl=en) or a [supported Nest integration](https://www.home-assistant.io/integrations/nest/). |
+| Amazon Alexa | On a compatible Matter device use **Other Assistants and Apps** in Alexa to generate a temporary code. For supported Echo models, check [Alexa Devices](https://www.home-assistant.io/integrations/alexa_devices/). |
+
+Use temporary pairing codes in the hub app. Never paste them or third-party account passwords into RAVEN. After pairing, return to **Devices** and refresh. Only the readings your hub exposes in a supported format appear. A device with only proprietary cloud support may be unavailable.
+
+## Start the server and connect Homey Pro
+
+1. Install [Node.js](https://nodejs.org/) version 22.2 or later. No additional packages are required.
+2. On Windows, double-click `Start_RAVEN.cmd`. On macOS or Linux, open a terminal in the extracted RAVEN-OS folder and run `node server.cjs`. Leave that window open.
+3. Visit [your local dashboard](http://127.0.0.1:8793/home/). Enter a home name and optionally a location label. The label is for display only. Set your computer's time zone for local charts and clocks. Select **Connect hardware**. For Home Assistant, skip to the next section.
+4. Pair your hardware in Homey first. This connector targets the local API on Homey Pro (Early 2023 and 2026) and Homey Pro mini. Check the [Homey API key guide](https://support.homey.app/hc/en-us/articles/8178797067292-Create-and-use-API-Keys-on-Homey-Pro) for model and firmware requirements. A cloud-only account or a Bridge alone cannot provide the local endpoint used here.
+5. On the same network, open the [Homey Web App](https://my.homey.app/) and go to **Settings → API Keys → New API Key**. Use a dedicated key with read access to Devices only. Decline any browser prompt to save it.
+6. In RAVEN, open **Devices**. Enter the hub’s private IPv4 address and API key. Choose **Connect Homey Pro**. RAVEN only requests the device list over verified HTTPS. It never issues commands to equipment.
+7. Use **Assign meters** to select the correct sensor for each tile. Check your choices against the numbers in your hub. You can leave fields blank.
+
+## Connect Home Assistant
+
+1. Make sure your sensors are visible in Home Assistant. Use a dedicated account with the least access you can grant. In the account profile, open **Security** and create a [long-lived access token](https://www.home-assistant.io/docs/authentication/#managing-account-access). Keep it secret. It can grant more permissions than RAVEN uses.
+2. Select **Connect hardware → Home Assistant**. Enter the private IPv4 address and HTTPS port (8123 or 443). If the certificate identifies the server by name, also enter the matching hostname. The certificate must be trusted by Node.js. Do not expose a new port to the internet.
+3. If both services run on the same computer, you can instead use 127.0.0.1 on port 8123 with HTTP. Unencrypted connections to other computers are disabled.
+4. Enter the token and connect. RAVEN requests [entity states](https://developers.home-assistant.io/docs/api/rest/) from the server and filters them to supported readings. Use **Assign meters** to map sensors. To switch hubs, disconnect the current one first.
+
+## Assign meters
+
+| Dashboard field | Choose |
+| --- | --- |
+| Solar generation | Instantaneous output of the inverter, positive while generating |
+| Site consumption | Whole-home demand including any garage consumption |
+| Grid exchange | Signed net grid power, positive for import and negative for export |
+| Battery charge | State of charge of the home battery in percent |
+| Garage consumption | Power draw of the garage circuit or designated device |
+| Hot water and outdoor temperature | Temperature sensors in °C or °F |
+| Compressor frequency | Frequency in Hz, if available |
+
+Use **Reverse sign** only for a device reporting power in the opposite direction. A cumulative energy total in kWh cannot fill a live power tile. RAVEN lists compatible power, energy, voltage, current, temperature, battery and on/off readings on **Devices**. Support depends on what each hub and sensor exposes. The dashboard does not guess whole-home use, add overlapping circuits, or change inverter or charging settings.
+
+## Customize and check your data
+
+- Open **Settings → Property views** to upload a JPG, PNG or WebP of up to 12 MB per view. Select a marker, tap its new position and choose **Done**. The supplied aerial and satellite views are sample illustrations. Neither view is a live camera or satellite feed.
+- Open **Ask RAVEN** or press **Ctrl+K**. Try “Give me a briefing”, “Show devices” or “How much solar?” Typed questions use local rules. Optional speech features may use your browser’s online speech services.
+- Live readings from either hub refresh about every 30 seconds while the dashboard is visible. **Devices** lists sensor update times when provided. Power readings with timestamps older than 15 minutes are hidden. Unknown timestamps are marked. Blank, incompatible or unavailable readings show a dash. Check the device's own app before relying on a value.
+- The chart holds up to 24 hours of observations since connection. Import PRMGR Observatory v1 JSON in **Energy** for a temporary file view. Use **Close import** to return to your dashboard. Export files contain private measurements. Store them separately from the app.
+- **Disconnect**, closing or refreshing the tab, a connection failure or a change to meter assignments clears chart history. Re-enter the key after a reload. The profile and device assignments remain in the browser. If the hub provides no stable identifier, adding or removing devices can require reassignment.
+
+## Privacy and troubleshooting
+
+The local server listens on this computer only. It has no internet-facing login. Do not expose port 8793 through a router, remote tunnel or public web host. Use separate operating system or browser profiles on shared computers. Anyone using the same browser profile can see its saved settings and photos.
+
+This edition uses port 8793 so that browsers keep it separate from earlier installations. Profiles and photos from an older local server stay at its original address. Open the older app there if you need to review that profile. Set up this edition separately.
+
+RAVEN keeps the hub key or access token in local server memory and an opaque session token in the active tab. Disconnect before leaving the computer. The server expires sessions after 30 minutes of inactivity. Press **Ctrl+C** in the terminal to stop the server and drop its sessions. Revoke the credential in your hub if needed.
+
+For a fresh start, close other RAVEN tabs and choose **Settings → Remove local profile**. This clears that browser’s RAVEN home data. Separately downloaded files and keys or tokens issued by a hub remain under your control.
+
+If the hub is unreachable, check its current IP, the local network, firmware, certificate and key permissions. Allow the next check to retry or choose **Refresh**. Do not disable HTTPS checks. This release was tested with simulated device responses. Physical hub validation is still pending.
+
+## Source and attribution
+
+The included code runs without a build step. Run `node --test test/core.cjs test/connector.cjs` to check the data model, command parser and local connector. The reading model in `home/model.js` is from [PRMGR Observatory Starter](https://github.com/prmgr-org/prmgr-observatory-starter). Its MIT license is included in `home/LICENSE`. RAVEN OS is an independent project.

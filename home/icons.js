@@ -1,0 +1,41 @@
+// Line icons share a 24 unit grid.
+const glyphs = {
+  office:'M4 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M2 21h20M8 7h1m4 0h1m-6 4h1m4 0h1m-5 10v-6h4v6',
+  devices:'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM3 12h18m-14-3.5h2M7 15.5h2m7 0h1m-1-7h1',
+  overview:'M3 9.5 12 2l9 7.5V20a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1Z',
+  energy:'M14 2 4 14h7l-1 8 10-13h-7Z',
+  security:'M12 2 3.7 5.5V11q0 7 8.3 11 8.3-4 8.3-11V5.5Z M8.6 11.6l2.4 2.5 4.6-4.8',
+  climate:'M14.5 13.4V5a3 3 0 0 0-6 0v8.4a5 5 0 1 0 6 0 M11.5 9v8 M18 5h3m-3 4h2 M11.5 16a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
+  garage:'M2 21V8l10-5 10 5v13M5.5 21V10h13v11m-13-7.5h13m-13 3.5h13m-13 3.5h13',
+  automations:'M3 3h7v7H3z M14 14h7v7h-7z M6.5 10v5q0 2.5 2.5 2.5h5M13 6h7m-3.5-3.5v7',
+  activity:'M2 12h5l3-9 4.5 18 2.8-9H22',
+  settings:'M9.3 4 10 2h4l.7 2 2.2 1.3 2.3-.4 2 3.5-1.6 1.8v3.6l1.6 1.8-2 3.5-2.3-.4-2.2 1.3-.7 2h-4l-.7-2-2.2-1.3-2.3.4-2-3.5 1.6-1.8v-3.6L2.8 8.4l2-3.5 2.3.4z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
+  pin:'M19.5 10q0 4.8-7.5 12-7.5-7.2-7.5-12a7.5 7.5 0 1 1 15 0 M14.5 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0',
+  bell:'M4 17h16l-2-3V9a6 6 0 1 0-12 0v5Z M10 20q2 3 4 0M12 2v1',
+  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5',
+  weather:'M9 10a5.5 5.5 0 0 0 8.5-2A7 7 0 0 1 10 2a7 7 0 0 0-4 10 M6 20a4 4 0 0 1 0-8h.6a5.8 5.8 0 0 1 11 1 3.5 3.5 0 0 1 .5 7Z',
+  moon:'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z',
+  grid:'M12 2 6 22M12 2l6 20M6 7h12M3 12h18 M4 12v2m16-2v2M8 19h8M9 13l7 6M15 13l-7 6',
+  battery:'M3 6h15q1 0 1 1v10q0 1-1 1H3q-1 0-1-1V7q0-1 1-1 M22 10v4 M6 10v4 M10 10v4 M14 10v4',
+  lock:'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M7 10V7a5 5 0 0 1 10 0v3 M12 14v3',
+  unlock:'M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2M7 10V7a5 5 0 0 1 10 0 M12 14v3',
+  light:'M9 17q0-2-2-4a7 7 0 1 1 10 0q-2 2-2 4z M9 20h6m-5 2h4',
+  car:'M3 11l2.5-6h13l2.5 6M3 11h18q1 0 1 2v5H2v-5q0-2 1-2m0 7v2h3v-2m12 0v2h3v-2 M5 14.5h2m10 0h2',
+  layers:'M2 7l10-5 10 5-10 5Z M2 12l10 5 10-5M2 17l10 5 10-5',
+  expand:'M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5',
+  shrink:'M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5',
+  plus:'M12 5v14M5 12h14',minus:'M5 12h14',close:'M6 6l12 12M6 18 18 6',
+  mic:'M8.5 6a3.5 3.5 0 0 1 7 0v6a3.5 3.5 0 1 1-7 0ZM5 11v1a7 7 0 0 0 14 0v-1 M12 19v3',
+  send:'M21 3 3 10l7 3 4 8Z M10 13 21 3',
+  next:'M9 6l6 6-6 6',down:'m6 9 6 6 6-6',menu:'M3 5h18M3 12h18M3 19h18',
+  check:'m4 12 5 5L20 6',clock:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 6v6l4 2',
+  droplet:'M12 2C8 8 5 11 5 15a7 7 0 0 0 14 0c0-4-3-7-7-13Z',
+  target:'M12 2v5m10 5h-5m-5 10v-5M2 12h5 M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
+  history:'M3 11a9 9 0 1 1 1.8 6M3 5v6h6M12 7v5l3 2',
+  audio:'M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4',
+  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+  eye:'M2 12q10-16 20 0-10 16-20 0ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+};
+function icon(name,size=20) {
+  return `<svg class="icon" width="${size}" height="${size}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="${glyphs[name] || glyphs.activity}"/></svg>`;
+}
