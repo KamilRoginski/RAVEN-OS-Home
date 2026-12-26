@@ -46,6 +46,16 @@ a.navlink{display:flex;align-items:center;text-decoration:none}
 .hmCard .detail{font-variant-numeric:tabular-nums}
 .hmCard .detail b{font-size:.98rem;white-space:nowrap}
 .hmCard .detail small{margin-top:4px}
+.hmLinked,.hmForm label span.hmLinked{color:var(--accent);font-weight:550}
+.hmZip{display:inline-flex;align-items:center;text-decoration:none;justify-content:center;text-align:center;min-height:44px}
+@media(max-width:950px),(display-mode:standalone){
+  body{padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
+  #side{padding-top:env(safe-area-inset-top)!important;padding-bottom:env(safe-area-inset-bottom)!important}
+  .mobileAsk{margin-bottom:env(safe-area-inset-bottom)}
+  .hmForm input,.hmForm select{font-size:16px}
+  .hwTile,.hmProviders button,.hmZip{min-height:44px}
+  dialog{max-height:calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+}
 .hmCard .heading{align-items:flex-start;margin-bottom:6px}
 .hmDialog{width:min(92vw,660px)}
 .hmForm button.hmSave{position:sticky;bottom:0;box-shadow:0 17px 0 8px var(--panel),0 -10px 14px 2px var(--panel)}
