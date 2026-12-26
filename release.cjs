@@ -11,7 +11,7 @@ const names=[
   'home/assets/raven.svg','home/assets/residence.png','home/assets/satellite.png',
   'home/app.js','home/commands.js','home/data.js','home/icons.js','home/index.html',
   'home/LICENSE','home/model.js','home/style.css','home/homey-ui.js','home/homey.css',
-  'homey.cjs','server.cjs','release.cjs','Start_RAVEN.cmd','README.md',
+  'home/insights.js','home/insights.css','test/insights.cjs','Start_RAVEN.command','homey.cjs','server.cjs','release.cjs','Start_RAVEN.cmd','README.md',
   'test/connector.cjs','test/core.cjs'
 ];
 

@@ -163,6 +163,7 @@ function energy(){
   if(state.household&&!imported&&!hmHasData())return hmNoEnergy();
   return `<div class="stack">
     ${panel(heading('Electricity',rangeControl())+stats()+legend('Solar generation · kW','Consumption · kW')+chart(['solar','siteLoad']),'energyDetail')}
+    ${RavenInsights.section(data,range)}
     <div class="columns">
       ${state.household?hmEnergyDetails(v):panel(heading('Consumption split')+detailRow('House',power(model.houseLoad(v))+' kW')+detailRow('Garage',power(v.garage)+' kW')+detailRow('Total',power(v.siteLoad)+' kW')+'<p>Garage consumption is included in the total.</p>')}
       ${panel(heading('Readings',action('data','Format guide','link'))+sourceInfo()+dataActions())}
@@ -213,7 +214,7 @@ function settings(){
     ${panel(heading('Property views')+'<p>Use your own JPG, PNG or WebP image up to 12 MB. Photos stay in this browser. You can position the four markers independently on each view.</p><div class="columns">'+Object.entries(views).map(([k,v])=>`<div class="photoCard"><img src="${images[k]||'assets/'+k+'.png'}" alt="${v}"><h3>${v} · ${images[k]?'Local photo':'Sample'}</h3><div class="buttons">${action('upload:'+k,'Choose photo','secondary')}${action('position:'+k,'Position markers','link')}${images[k]?action('restore:'+k,'Use sample','link'):''}</div></div>`).join('')+'</div>')}
     <div class="columns">${panel(heading('Residence')+`<form id="profile"><label>Display name<input maxlength="48" name="name" required value="${esc(state.name)}"></label><label>Location label<input maxlength="64" name="location" placeholder="Optional" value="${esc(state.location)}"></label><button class="primary">Save changes</button></form>`)}
     ${panel(heading('Data source',action('data','Format guide','link'))+sourceInfo()+dataActions()+'<p>Imports last until you refresh or close the import. Hardware control is disabled.</p>')}</div>
-    ${panel(heading('RAVEN OS',badge('v0.3'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
+    ${panel(heading('RAVEN OS',badge('v0.4'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
   </div>`;
 }
 const screens={overview,energy,security,climate,garage,automations,activity,devices:hmDevices,settings};
@@ -406,6 +407,7 @@ async function handle(id){
     case 'mic':return microphone();
     case 'prompt':return respond(arg);
     case 'speech':state.spoken=!state.spoken;persist();render();return;
+    case 'tariff':return RavenInsights.edit();
     case 'data':return showData();
     case 'alerts':
       state.read=Date.now();persist();header();

@@ -1,4 +1,4 @@
-# RAVEN OS Home 0.3
+# RAVEN OS Home 0.4
 
 Create a local home dashboard with your own property photos, devices and energy charts. RAVEN reads compatible measurements from Homey Pro or Home Assistant. Each household runs a separate copy. No RAVEN account or subscription is required.
 
@@ -34,7 +34,7 @@ Use temporary pairing codes in the hub app. Never paste them or third-party acco
 ## Start the server and connect Homey Pro
 
 1. Install [Node.js](https://nodejs.org/) version 22.2 or later. No additional packages are required.
-2. On Windows, double-click `Start_RAVEN.cmd`. On macOS or Linux, open a terminal in the extracted RAVEN-OS folder and run `node server.cjs`. Leave that window open.
+2. On Windows, double-click `Start_RAVEN.cmd`. On macOS, you can also run `sh Start_RAVEN.command` in the extracted folder. On macOS or Linux, open a terminal in the extracted RAVEN-OS folder and run `node server.cjs`. Leave that window open.
 3. Visit [your local dashboard](http://127.0.0.1:8793/home/). Enter a home name and optionally a location label. The label is for display only. Set your computer's time zone for local charts and clocks. Select **Connect hardware**. For Home Assistant, skip to the next section.
 4. Pair your hardware in Homey first. This connector targets the local API on Homey Pro (Early 2023 and 2026) and Homey Pro mini. Check the [Homey API key guide](https://support.homey.app/hc/en-us/articles/8178797067292-Create-and-use-API-Keys-on-Homey-Pro) for model and firmware requirements. A cloud-only account or a Bridge alone cannot provide the local endpoint used here.
 5. On the same network, open the [Homey Web App](https://my.homey.app/) and go to **Settings → API Keys → New API Key**. Use a dedicated key with read access to Devices only. Decline any browser prompt to save it.
@@ -64,6 +64,8 @@ Use **Reverse sign** only for a device reporting power in the opposite direction
 
 ## Customize and check your data
 
+Open **Energy** and choose a time range to see observed generation and consumption, peak demand and grid imports and exports. Add your own rates for a cost estimate over the observed intervals. No price is assumed. The estimate excludes fixed charges and gaps in the readings. The rates stay with your local profile.
+
 - Open **Settings → Property views** to upload a JPG, PNG or WebP of up to 12 MB per view. Select a marker, tap its new position and choose **Done**. The supplied aerial and satellite views are sample illustrations. Neither view is a live camera or satellite feed.
 - Open **Ask RAVEN** or press **Ctrl+K**. Try “Give me a briefing”, “Show devices” or “How much solar?” Typed questions use local rules. Optional speech features may use your browser’s online speech services.
 - Live readings from either hub refresh about every 30 seconds while the dashboard is visible. **Devices** lists sensor update times when provided. Power readings with timestamps older than 15 minutes are hidden. Unknown timestamps are marked. Blank, incompatible or unavailable readings show a dash. Check the device's own app before relying on a value.
@@ -84,4 +86,4 @@ If the hub is unreachable, check its current IP, the local network, firmware, ce
 
 ## Source and attribution
 
-The included code runs without a build step. Run `node --test test/core.cjs test/connector.cjs` to check the data model, command parser and local connector. The reading model in `home/model.js` is from [PRMGR Observatory Starter](https://github.com/prmgr-org/prmgr-observatory-starter). Its MIT license is included in `home/LICENSE`. RAVEN OS is an independent project.
+The included code runs without a build step. Run `node --test test/core.cjs test/connector.cjs test/insights.cjs` to check the data model, command parser, energy calculations and local connector. The reading model in `home/model.js` is from [PRMGR Observatory Starter](https://github.com/prmgr-org/prmgr-observatory-starter). Its MIT license is included in `home/LICENSE`. RAVEN OS is an independent project.
