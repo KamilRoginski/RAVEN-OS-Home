@@ -34,6 +34,13 @@ a.navlink{display:flex;align-items:center;text-decoration:none}
 .hmProviders button{padding:9px 16px;border:1px solid transparent;border-radius:8px;color:var(--gray);font-size:.89rem;font-weight:550;text-align:center}
 .hmProviders button:hover{background:var(--raised);color:var(--text)}
 .hmProviders button[aria-pressed=true]{color:var(--accent);border-color:#275767;background:#10313f}
+.hmProviders.hmWithApple{grid-template-columns:repeat(3,minmax(0,1fr));min-width:0}
+.hmWithApple button{min-width:0;line-height:1.25}
+.hardware .hwTiles.hmAppleTile{grid-template-columns:minmax(0,1fr)}
+.hmAppleTile .hwTile{background:linear-gradient(100deg,#123542,#11202e);border-color:#286371}
+#hmApple{margin-top:16px}
+#hmApple select{max-width:100%;text-overflow:ellipsis}
+#hmApple .link{justify-self:center}
 .hmEndpoint{display:grid;grid-template-columns:minmax(0,1fr) 100px;align-items:end;gap:14px}
 #hmTransport{margin-top:-6px}
 .hmSteps{padding-left:21px;color:var(--gray);line-height:1.65}
