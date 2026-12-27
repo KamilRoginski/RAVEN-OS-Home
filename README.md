@@ -4,6 +4,8 @@ Create a local home dashboard with your own property photos, devices and energy 
 
 On GitHub, use **Code → Download ZIP** for the current version. Extract the folder before opening the dashboard. For updates, stop the old server and start the new copy. Keep the same browser profile and local address to reuse settings and photos. The dashboard never installs updates automatically.
 
+**Windows startup** — Right-click the ZIP in File Explorer, choose **Extract All**, then **Extract**. In the new folder, open the folder containing `server.cjs` and double-click `Start_RAVEN.cmd`. Keep that window open. If you see a temporary path ending in `server.cjs` and a missing module error, Windows likely opened just the launcher from the archive. Extract the entire ZIP and run the launcher from the extracted copy.
+
 **Share the original ZIP.** Each recipient should extract a fresh copy and enter their own details on their own computer. Keep API keys, browser profiles, personal photos and exported readings private.
 
 You can also run the local server, then choose **Settings → Download clean copy**. RAVEN compares the bundled files with the original release checksum and rebuilds the ZIP on this computer. Extra files are never included. If a required file has changed, use your original ZIP. This check helps prevent accidental sharing of edited source files. It does not authenticate the publisher.
