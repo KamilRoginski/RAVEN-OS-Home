@@ -97,4 +97,32 @@ test('API, authorization, private and query requests bypass storage and cannot i
   assert.equal(w.request('app.js',{method:'POST'}),undefined);
   assert.equal(await w.send('restore','test',scope+'personal.html'),undefined);
 });
+test('Settings requires a second click before rollback. Cancel and status checks never reload',async()=>{
+  const calls=[],view={},events={};
+  let reloads=0;
+  const document={getElementById:()=>view,addEventListener:(name,fn)=>events[name]=fn};
+  const worker={postMessage({type},[port]){
+    calls.push(type);
+    port.postMessage({ok:true,version:'1.1.0',backup:'1.0.0',expected:'current'});
+  }};
+  class Channel{
+    constructor(){
+      this.port1={close(){}};
+      this.port2={postMessage:data=>queueMicrotask(()=>this.port1.onmessage({data}))};
+    }
+  }
+  const env=vm.createContext({document,location:{reload:()=>reloads++},MessageChannel:Channel,
+    setTimeout,clearTimeout,esc:String,navigator:{serviceWorker:{addEventListener(){}}}});
+  vm.runInContext(fs.readFileSync(require.resolve('../home/updates.js'),'utf8'),env);
+  assert.equal(env.RavenUpdates.panel(),'');
+  env.RavenUpdates.start({addEventListener(){},active:worker});
+  await new Promise(resolve=>setImmediate(resolve));
+  const click=op=>events.click({target:{closest:()=>({dataset:{ravenUpdate:op}})}});
+  assert.match(view.innerHTML,/Restore 1.0.0/);
+  await click('restore');assert.match(view.innerHTML,/Confirm and reload/);
+  await click('cancel');assert.deepEqual(calls,['raven:status']);
+  await click('restore');assert.equal(reloads,0);
+  await click('confirm');assert.equal(reloads,1);
+  assert.deepEqual(calls,['raven:status','raven:restore']);
+});
 

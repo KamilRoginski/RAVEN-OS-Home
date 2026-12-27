@@ -1,4 +1,10 @@
-# RAVEN OS Home 1.0 preview
+# RAVEN OS Home 1.1 preview
+
+**Energy → Open planner** combines your own solar array settings with the selected weather location. Enter capacity in kWp, tilt and true compass bearing for each roof, review the loss assumption and choose the forecast button. This makes an Open-Meteo request for each configured roof and estimates tomorrow's output and a high-generation charging window. Actual shading, battery use, tariffs and charger availability can change the best time. You can also record heating oil and service dates.
+
+**Ask RAVEN** understands local questions such as “Top consumers”, “Compare usage”, “Device health”, “Trip checklist” and “Cost last hour”. Readings keep their source labels. This assistant uses local rules and sends no equipment commands to connected homes.
+
+In the hosted public web app, Settings offers update status and recovery. Once two complete versions have been downloaded, you can switch between those saved versions without clearing your profile.
 
 **Backup and restore** in Settings makes an encrypted .raven file. Keep its passphrase separately. Restore previews the home name and opens a new profile, leaving other homes unchanged. Reconnect hardware and confirm device assignments afterward. App storage is local to this browser and browser profile. Clearing it can remove your homes. The public website can cache its interface for offline use. Browser backups work on HTTPS or localhost.
 

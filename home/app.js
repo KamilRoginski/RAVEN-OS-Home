@@ -173,10 +173,11 @@ function sourceInfo(){
 }
 function energy(){
   const data=readings(), v=model.latest(data).values, keys=Object.keys(model.metrics).filter(k=>data.samples.some(s=>finite(s.values[k])));
-  if(state.household&&!imported&&!hmHasData())return hmNoEnergy();
+  if(state.household&&!imported&&!hmHasData())return '<div class="stack">'+RavenPlanner.card()+hmNoEnergy()+'</div>';
   return `<div class="stack">
     ${panel(heading('Electricity',rangeControl())+stats()+legend('Solar generation · kW','Consumption · kW')+chart(['solar','siteLoad']),'energyDetail')}
     ${RavenInsights.section(data,range)}
+    ${RavenPlanner.card()}
     <div class="columns">
       ${state.household?hmEnergyDetails(v):panel(heading('Consumption split')+detailRow('House',power(model.houseLoad(v))+' kW')+detailRow('Garage',power(v.garage)+' kW')+detailRow('Total',power(v.siteLoad)+' kW')+'<p>Garage consumption is included in the total.</p>')}
       ${panel(heading('Readings',action('data','Format guide','link'))+sourceInfo()+dataActions())}
@@ -229,7 +230,7 @@ function settings(){
     ${panel(heading('Property views')+'<p>Use your own JPG, PNG or WebP image up to 12 MB. Photos stay in this browser. Place the markers independently in each photo. In a connected household, the junction anchors the power lines.</p><div class="columns">'+Object.entries(views).map(([k,v])=>`<div class="photoCard"><img src="${images[k]||'assets/'+k+'.png'}" alt="${v}"><h3>${v} · ${images[k]?'Local photo':'Sample'}</h3><div class="buttons">${action('upload:'+k,'Choose photo','secondary')}${action('position:'+k,'Position markers','link')}${images[k]?action('restore:'+k,'Use sample','link'):''}</div></div>`).join('')+'</div>')}
     <div class="columns">${panel(heading('Residence')+`<form id="profile"><label>Display name<input maxlength="48" name="name" required value="${esc(state.name)}"></label>${RavenWeather.field(state.location,state.weatherLocation)}<button class="primary">Save changes</button></form>`)}
     ${panel(heading('Data source',action('data','Format guide','link'))+sourceInfo()+dataActions()+'<p>Imports last until you refresh or close the import. Hardware control is disabled.</p>')}</div>
-    ${panel(heading('RAVEN OS',badge('v1.0.0'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
+    ${panel(heading('RAVEN OS',badge('v1.1.0'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
   </div>`;
 }
 const screens={overview,energy,security,climate,garage,automations,activity,devices:hmDevices,settings};
@@ -241,6 +242,7 @@ function render(){
   if(!state.household&&page==='devices')page='settings';
   sidebar();header();
   $('#content').innerHTML=(imported&&page!=='settings'?'<div class="importBar"><span>Imported readings · '+esc(dated(model.latest(imported).at))+' · File view</span>'+action('demo',state.household?'Close import':'Use demo','link')+'</div>':'')+screens[page]();
+  if(page==='overview'&&state.household&&$('.dashboard'))$('.dashboard').insertAdjacentHTML('beforeend',RavenPlanner.card());
   wireMap();document.body.classList.toggle('full',wide);
 }
 function navigate(id){
@@ -378,10 +380,11 @@ function answer(topic){
   })[topic];
 }
 function ask(){
+  RavenAdvisor.reset();
   document.body.classList.remove('menu');
   showModal('assistant','Ask RAVEN',`<div class="welcome">${orb()}<p>What would you like to check?</p></div>
     <div id="chat" aria-live="polite"></div>
-    <div class="prompts">${['Home briefing','Show me energy','How much solar?',state.household?'Show devices':'Is the door locked?','Help'].map(t=>action('prompt:'+t,t,'secondary')).join('')}</div>
+    <div class="prompts">${RavenAdvisor.prompts().map(t=>action('prompt:'+t,esc(t),'secondary')).join('')}</div>
     <form id="command"><input id="query" aria-label="Command" placeholder="Ask about your home…" maxlength="500" autocomplete="off" required>
     ${btn('mic','mic','Speak a command')}<button aria-label="Submit command" class="iconBtn primary">${icon('send')}</button></form>
     <small id="speechStatus">Local commands · ${state.household?'Read only':'Simulated controls'} · Optional microphone uses browser speech services.</small>`);
@@ -390,13 +393,15 @@ function ask(){
 function respond(text){
   text=text.trim();if(!text)return;
   const r=ravenCommand(text);
-  let reply;
+  let reply=RavenAdvisor.answer(text);
+  if(reply==null){
   if(r.type==='page'){navigate(r.page);return}
   if(state.household&&['set','scene'].includes(r.type))reply='This household is read-only. No commands were sent.';
   else if(r.type==='set')reply=change(r.key,r.value);
   else if(r.type==='query')reply=answer(r.topic);
   else if(r.type==='scene')reply=runScene(r.scene);
   else reply='I didn’t recognize that command. '+answer('help');
+  }
   if(!$('#chat'))return;
   $('.welcome').hidden=true;
   const chat=$('#chat');
