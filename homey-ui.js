@@ -126,6 +126,7 @@ function hmWelcome(){
         ${hardwareButton()}
         ${action('hm:demo','Explore the demo','secondary')}
       </form>
+      <div class="rsWelcomeTools">${action('suite:backup','Restore a backup','link')}${RavenSuite.homes().length?action('suite:homes','Open a saved home','link'):''}</div>
       <small class="hmPrivacy">${icon('lock',15)}<span>Your profile, photos and meter choices stay in this browser.</span></small>
     </div>
   </div>`;
