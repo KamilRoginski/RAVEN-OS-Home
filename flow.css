@@ -44,3 +44,15 @@
  .editBar>span{display:block;width:100%;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){.flowLayer .spark,.flowLayer .head{animation:none;display:none}}
+
+.flowBtn{display:inline-flex;align-items:center;white-space:nowrap;line-height:1.2}
+.exchangeMetric{border-left:1px solid #ffffff36;padding-left:9px;margin-left:3px;color:var(--wire);font-variant-numeric:tabular-nums}
+.exchangeDiagram{display:flex;align-items:center;justify-content:center;gap:clamp(3px,1vw,12px);padding:16px 6px;border:1px solid #ffffff17;border-radius:14px;background:linear-gradient(115deg,#112234,#0a121b);font-size:clamp(.65rem,2.6vw,.85rem);margin-bottom:5px}
+.exchangeDiagram>div{display:grid;gap:8px;flex:0 1 98px}
+.meterNode,.exchangeHub{display:grid;text-align:center;padding:9px 5px;gap:3px;font-variant-numeric:tabular-nums;border:1px solid #ffffff24;border-radius:9px;background:#10202c}
+.meterNode{color:var(--wire);white-space:nowrap}
+.meterNode strong{color:#ebf2f6;font-weight:550}
+.exchangeArrow{color:#89cdd4;font-size:1.15rem}
+.exchangeHub{border:1px solid #70d7cf66;color:#bcf7f1;background:#183338}
+@container(max-width:670px){.flowBtn:has(.exchangeMetric)+.mapInfo{display:none}}
+@container(max-width:485px){.flowBtn .exchangeMetric{display:none}}

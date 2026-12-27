@@ -64,11 +64,39 @@ globalThis.RavenFlow=(()=>{
     return '<div class="flowLayer'+(draft?' draft':'')+'" data-source="'+origin+'" aria-hidden="true">'+
       '<svg viewBox="0 0 1000 562.5" preserveAspectRatio="none">'+paths+'</svg>'+joint+'</div>';
   }
+  function watts(w){
+    if(!Number.isFinite(w))return '';
+    const n=Math.abs(w);
+    return n<1000?Math.round(n)+' W':(n/1000).toFixed(2)+' kW';
+  }
+  function exchange(w){
+    if(!Number.isFinite(w))return '';
+    return w===0?'Grid idle':(w<0?'Export ':'Import ')+watts(w);
+  }
+  function diagram(v,origin){
+    const paths=routes(v);
+    if(!paths.length||!['Live','Sample','File'].includes(origin))return '';
+    const incoming=paths.filter(([,a])=>a!==4),outgoing=paths.filter(([,a])=>a===4);
+    function branch(row){
+      return row.map(([kind,from,to,w])=>{
+        const text=labels[from===4?to:from];
+        return '<span class="meterNode '+kind+'"><strong>'+text+'</strong>'+watts(w)+'</span>';
+      }).join('');
+    }
+    const arrow='<span aria-hidden="true" class="exchangeArrow">&#8594;</span>';
+    return '<div class="exchangeDiagram" aria-hidden="true">'+
+      (incoming.length?'<div>'+branch(incoming)+'</div>'+arrow:'')+
+      '<span class="exchangeHub">Junction</span>'+
+      (outgoing.length?arrow+'<div>'+branch(outgoing)+'</div>':'')+'</div>';
+  }
   function button(){
     const s=status();
     const label=state.flow===false?'Flow off':s==='File'?'File flow':s==='Sample'?'Sample flow':
       s==='Paused'?'Flow paused':s==='Live'&&routes(nowValues()).length?'Live flow':'Power flow';
-    return action('flow',icon('energy',16)+label,'glass flowBtn','aria-label="Power flow · '+label+'"');
+    const grid=state.flow!==false&&['Live','File','Sample'].includes(s)?nowValues().gridNet:null;
+    const metric=exchange(grid);
+    const readout=metric?'<span class="exchangeMetric '+(grid<0?'export':'import')+'">'+metric+'</span>':'';
+    return action('flow',icon('energy',16)+'<span>'+label+'</span>'+readout,'glass flowBtn','data-source="'+s+'" aria-label="Power flow · '+label+(metric?', '+metric:'')+'"');
   }
   function details(){
     const s=status(),v=nowValues();
@@ -80,13 +108,13 @@ globalThis.RavenFlow=(()=>{
     const row=(kind,txt,watts)=>detailRow('<span class="flowLabel '+kind+'">'+icon('energy',16)+txt+'</span>',
       finite(watts)?(Math.abs(watts)<100?Math.round(Math.abs(watts))+' W':power(watts)+' kW'):'—');
     const grid=v.gridNet;
-    showModal('flowDialog','Power flow', '<p>'+desc+'</p>'+
-      (s==='Paused'?'':row('solar','Solar → junction',v.solar)+
+    showModal('flowDialog','Power flow', '<p>'+desc+'</p>'+diagram(v,s)+
+      (s==='Paused'||s==='Offline'?'':row('solar','Solar → junction',v.solar)+
       row(grid<0?'export':'import',grid<0?'Junction → grid':grid>0?'Grid → junction':'Grid',grid)+
       row('load','Junction → home',v.siteLoad))+
       '<p>Pulses travel faster at higher power. The battery marker shows charge only.</p>'+
       '<div class="buttons">'+action('flow-toggle',state.flow===false?'Show power lines':'Hide power lines','primary')+
-      (state.household?action('flow-edit','Position lines','secondary'):'')+'</div>');
+      (state.household&&!globalThis.RavenProperty?.active?action('flow-edit','Position lines','secondary'):'')+'</div>');
   }
-  return {points,labels,routes,source,status,path,layer,button,details};
+  return {points,labels,routes,source,status,path,layer,button,details,exchange,diagram};
 })();
