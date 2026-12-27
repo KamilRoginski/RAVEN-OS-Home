@@ -45,3 +45,20 @@ test('stale or absent sessions stop moving, historical imports stay visibly stat
   env.state.flow=false;
   assert.equal(F.layer(),'');
 });
+
+test('grid direction and animated flow diagram agree without inventing readings',()=>{
+  assert.equal(F.exchange(-2300),'Export 2.30 kW');
+  assert.equal(F.exchange(142),'Import 142 W');
+  assert.equal(F.exchange(0),'Grid idle');
+  assert.equal(F.exchange(null),'');
+  assert.equal(F.exchange(NaN),'');
+  const pv=F.diagram({solar:2250,gridNet:-1250,siteLoad:1000},'Sample');
+  assert(pv.indexOf('Solar')<pv.indexOf('Junction'));
+  assert(pv.indexOf('Grid')>pv.indexOf('Junction'));
+  assert.match(pv,/1.25 kW/);
+  const grid=F.diagram({gridNet:260},'Live');
+  assert(grid.indexOf('Grid')<grid.indexOf('Junction'));
+  assert.doesNotMatch(grid,/Solar|Home|Battery/);
+  for(const s of ['Offline','Paused'])assert.equal(F.diagram({gridNet:100},s),'');
+  assert.equal(F.diagram({batterySOC:91},'File'),'');
+});

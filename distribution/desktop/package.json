@@ -1,0 +1,45 @@
+{
+  "name": "raven-os-home",
+  "productName": "RAVEN OS Home",
+  "version": "0.7.0",
+  "private": true,
+  "description": "A local household dashboard with read-only meter connections.",
+  "author": "RAVEN OS",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test.cjs",
+    "dist": "npm test && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "app.ravenos.home",
+    "productName": "RAVEN OS Home",
+    "asar": true,
+    "files": ["main.cjs", "public/**/*"],
+    "win": {
+      "target": [{"target": "nsis", "arch": ["x64"]}],
+      "artifactName": "RAVEN-OS-Home-${version}-Windows-x64.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true
+    },
+    "mac": {
+      "target": [{"target": "dmg", "arch": ["universal"]}],
+      "artifactName": "RAVEN-OS-Home-${version}-macOS-universal.${ext}",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "notarize": false,
+      "category": "public.app-category.utilities",
+      "extendInfo": {
+        "NSLocationWhenInUseUsageDescription": "Use your approximate location to show local weather when you choose Use my location.",
+        "NSLocalNetworkUsageDescription": "Read device and meter data from the local hub you connect."
+      }
+    }
+  }
+}

@@ -1,4 +1,6 @@
-# RAVEN OS Home 0.6
+# RAVEN OS Home 0.7
+
+On the overview, the lightning button shows the direction of your grid connection and the current power. Select it for a diagram of the measured paths. Gold traces show solar generation, blue shows imports, violet shows exports and cyan shows home use. The diagram adapts to missing readings. File readings stay still and overdue readings stop moving. Set reduced motion on your device to keep only the direction arrows. The dashboard never treats battery percentage as power.
 
 Create a local home dashboard with your own property photos, devices and energy charts. RAVEN reads compatible measurements from Homey Pro or Home Assistant. Each household runs a separate copy. No RAVEN account or subscription is required.
 

@@ -1,0 +1,9 @@
+{
+  "appId": "app.ravenos.home",
+  "appName": "RAVEN OS Home",
+  "webDir": "www",
+  "loggingBehavior": "none",
+  "backgroundColor": "#090e15",
+  "android": {"allowMixedContent": false, "webContentsDebuggingEnabled": false},
+  "ios": {"contentInset": "automatic", "webContentsDebuggingEnabled": false}
+}

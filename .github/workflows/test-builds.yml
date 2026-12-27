@@ -1,0 +1,100 @@
+name: RAVEN Home test builds
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/test-builds.yml'
+      - 'distribution/**'
+      - 'home/**'
+      - 'test/**'
+      - 'homey.cjs'
+      - 'server.cjs'
+      - 'release.cjs'
+      - 'release.sha256'
+      - 'Start_RAVEN.*'
+permissions:
+  contents: read
+concurrency:
+  group: raven-home-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check release files, adapters and desktop server
+        run: |
+          node distribution/desktop/prepare.cjs .
+          node --test test/*.cjs distribution/desktop/test.cjs distribution/mobile/test.cjs
+      - id: version
+        run: node -p "'version=' + require('./distribution/mobile/package.json').version" >> "$GITHUB_OUTPUT"
+  package:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, os: windows-latest, target: desktop, file: 'distribution/desktop/dist/*.exe' }
+          - { name: macOS, os: macos-26, target: desktop, file: 'distribution/desktop/dist/*.dmg' }
+          - { name: Android, os: ubuntu-24.04, target: android, file: 'distribution/mobile/android/app/build/outputs/apk/debug/*.apk' }
+          - { name: iOS-Simulator, os: macos-26, target: ios, file: 'distribution/mobile/Simulator.zip' }
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Package the desktop app
+        if: matrix.target == 'desktop'
+        shell: bash
+        run: |
+          node distribution/desktop/prepare.cjs .
+          npm install --prefix distribution/desktop --no-audit --no-fund
+          npm --prefix distribution/desktop run dist
+      - uses: actions/setup-java@v5
+        if: matrix.target == 'android'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Generate the mobile project
+        if: matrix.target != 'desktop'
+        working-directory: distribution/mobile
+        run: |
+          npm install --no-audit --no-fund
+          npm run ${{ matrix.target }}
+      - name: Build an Android debug APK
+        if: matrix.target == 'android'
+        working-directory: distribution/mobile/android
+        run: bash gradlew --no-daemon :app:assembleDebug
+      - name: Build and verify the iOS simulator app
+        if: matrix.target == 'ios'
+        working-directory: distribution/mobile
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath out build CODE_SIGNING_ALLOWED=NO
+          app=out/Build/Products/Debug-iphonesimulator/App.app
+          /usr/libexec/PlistBuddy -c 'Print :NSHomeKitUsageDescription' "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :com.apple.developer.homekit' ios/App/App/App.entitlements | grep -Fx true
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")" = "${{ needs.verify.outputs.version }}"
+          ditto -c -k --keepParent "$app" Simulator.zip
+      - uses: actions/upload-artifact@v6
+        with:
+          name: RAVEN-Home-${{ needs.verify.outputs.version }}-${{ matrix.name }}
+          path: ${{ matrix.file }}
+          if-no-files-found: error
+          retention-days: 7
