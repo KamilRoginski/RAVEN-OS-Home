@@ -1,7 +1,7 @@
 'use strict';
 // The web preview can run offline. No API responses, downloads or profiles enter this cache.
 const prefix='raven-home-'+self.registration.scope+'-';
-const cacheName=prefix+'0.7.0';
+const cacheName=prefix+'0.8.0';
 const files=['index.html','style.css','homey.css','insights.css','model.js','commands.js','icons.js',
   'data.js','autolink.js','homey-ui.js','insights.js','flow.js','flow.css','weather.js','weather.css','app.js','assets/raven.svg','assets/icon-192.png',
   'assets/icon-512.png','assets/residence.png','assets/satellite.png','manifest.webmanifest'];

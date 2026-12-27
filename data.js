@@ -24,6 +24,10 @@ const defaults={
 let state={...defaults};
 if(residence)Object.assign(state,{name:residence.name,location:residence.location,household:true,started:true});
 try{Object.assign(state,JSON.parse(localStorage.getItem(profileStore)||'{}'))}catch{}
+// A configured default is only for the matching profile. Never infer a
+// location from arbitrary text or override a saved station or an opt-out.
+if(residence?.weatherCenter&&state.location===residence.location&&!Object.hasOwn(state,'weatherLocation'))
+  state.weatherLocation={name:state.location,...residence.weatherCenter};
 const persist=()=>{try{localStorage.setItem(profileStore,JSON.stringify(state));return true}catch{return false}};
 const actions={
   locked:['Front door','Unlocked','Locked','lock','security'],

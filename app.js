@@ -226,7 +226,7 @@ function settings(){
     ${panel(heading('Property views')+'<p>Use your own JPG, PNG or WebP image up to 12 MB. Photos stay in this browser. Place the markers independently in each photo. In a connected household, the junction anchors the power lines.</p><div class="columns">'+Object.entries(views).map(([k,v])=>`<div class="photoCard"><img src="${images[k]||'assets/'+k+'.png'}" alt="${v}"><h3>${v} · ${images[k]?'Local photo':'Sample'}</h3><div class="buttons">${action('upload:'+k,'Choose photo','secondary')}${action('position:'+k,'Position markers','link')}${images[k]?action('restore:'+k,'Use sample','link'):''}</div></div>`).join('')+'</div>')}
     <div class="columns">${panel(heading('Residence')+`<form id="profile"><label>Display name<input maxlength="48" name="name" required value="${esc(state.name)}"></label>${RavenWeather.field(state.location,state.weatherLocation)}<button class="primary">Save changes</button></form>`)}
     ${panel(heading('Data source',action('data','Format guide','link'))+sourceInfo()+dataActions()+'<p>Imports last until you refresh or close the import. Hardware control is disabled.</p>')}</div>
-    ${panel(heading('RAVEN OS',badge('v0.7'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
+    ${panel(heading('RAVEN OS',badge('v0.8.0'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
   </div>`;
 }
 const screens={overview,energy,security,climate,garage,automations,activity,devices:hmDevices,settings};
@@ -333,6 +333,7 @@ function hardwareSetup(route){
       <h3>1. Pair the device in your hub’s app</h3>
       <p>${help.text}</p>${help.extra?'<p>'+help.extra+'</p>':''}
       <div class="hwLinks">${links}</div>
+      ${hmPairAssist(route)}
       <h3>2. Sync with RAVEN</h3>
       ${hmAppleActive()?'<p>You are connected to Apple Home. Disconnect in Devices before switching to a hub.</p>'+action('nav:devices','Manage devices','primary'):
         hmActive()&&!hm.sample?'<p>'+hmName()+' is connected. RAVEN checks for new devices and matches meters automatically every 30 seconds.</p>'+action('hardware-refresh','Sync from '+hmName(),'primary hwRefresh'):
@@ -343,6 +344,7 @@ function hardwareSetup(route){
       ${hmDirectApple?'<h3>Connect directly</h3><div class="hwTiles hmAppleTile">'+tile('apple')+'</div>':''}
       <h3>Connect a hub</h3>${hubs}
       <h3>Pair through a hub</h3><div class="hwTiles">${['matter','apple','google','alexa'].filter(k=>k!=='apple'||!hmDirectApple).map(tile).join('')}</div>
+      ${hmMoreHardware()}
       ${!hmActive()?'<div class="buttons">'+action('hardware-sample','Try sample meters','secondary')+hmDownload()+'</div>':''}
       <small class="hwNote">${icon('lock',16)}<span>Read-only access. RAVEN doesn’t ask for your Apple, Google or Amazon password. Screens, scenes and account settings stay in their original apps.</span></small>`);
   }
