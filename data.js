@@ -13,8 +13,10 @@ const power=v=>finite(v)?(Math.abs(v)/1000).toFixed(2):'—';
 // The standalone setup page never loads a personal configuration. Keep v2 intact
 // so existing installations can still open their saved setup in home/index.html.
 const residence=globalThis.RavenHome;
-const profileStore=residence?'raven:private:v1':'raven:home:v2';
-const photoStore=residence?'raven-private-v1-images':'raven-home-v2-images';
+// The original home keeps its existing keys. Switching homes is per tab.
+const homeId=(()=>{try{const id=sessionStorage.getItem('raven.activeHome');return !residence&&/^[a-f0-9]{16}$/.test(id)?id:''}catch{return ''}})();
+const profileStore=residence?'raven:private:v1':'raven:home:v2'+(homeId?':'+homeId:'');
+const photoStore=residence?'raven-private-v1-images':'raven-home-v2-images'+(homeId?'-'+homeId:'');
 const defaults={
   name:'My home',location:'',household:false,started:false,bindings:{},
   locked:true,armed:true,gate:false,lights:true,charging:false,heat:true,target:21.5,
@@ -126,9 +128,9 @@ function inspectGraph(g,pct,dir=0){
   tip.style.left=cursor.style.left=pos+'%';tip.style.transform='translateX(-'+pos+'%)';
   tip.innerHTML='<b>'+stamp(row.at)+'</b>'+keys.split(',').map(k=>'<div>'+model.metrics[k].label+' · '+metric(k,row.values[k])+'</div>').join('');
 }
-function photoDb(op,key,value){
+function photoDb(op,key,value,storeName=photoStore){
   return new Promise((resolve,reject)=>{
-    const req=indexedDB.open(photoStore,1);
+    const req=indexedDB.open(storeName,1);
     req.onupgradeneeded=()=>req.result.createObjectStore('pictures');
     req.onerror=()=>reject(req.error);
     req.onsuccess=()=>{
