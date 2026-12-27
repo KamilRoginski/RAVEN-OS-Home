@@ -14,14 +14,14 @@ function prepare(source,out=path.join(__dirname,'www')){
   if(!filter.includes('function assistantDevices')||!filter.includes('function normalize')||filter.includes('require('))throw Error('Review meter filtering changes.');
   const runtime=change(fs.readFileSync(path.join(__dirname,'mobile.js'),'utf8'),'// @include-meter-filters','class BridgeError extends Error {}\n'+filter);
   let html=change(text('home/index.html'),'<script defer src="homey-ui.js">','<script defer src="mobile.js"></script>\n  <script defer src="homey-ui.js">');
-  html=change(html,'<title>',`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com; manifest-src 'self'; worker-src 'none'; base-uri 'none'; form-action 'none'">\n  <title>`);
+  html=change(html,'<title>',`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://get.geojs.io; manifest-src 'self'; worker-src 'none'; base-uri 'none'; form-action 'none'">\n  <title>`);
   let ui=change(text('home/homey-ui.js'),"const hmHosted=['http://127.0.0.1:8792','http://127.0.0.1:8793'].includes(location.origin);","const hmHosted=true;");
   ui=ui.slice(0,ui.indexOf('async function hmPost('))+'const hmPost=(action,payload={},session=hm.session)=>RavenNative.post(action,payload,session);\n'+ui.slice(ui.indexOf('function hmClose()'));
   ui=ui.slice(0,ui.indexOf('function hmSettings(){'))+`function hmSettings(){
     return hmHouseholdPanel()+panel(heading('App privacy')+
       '<p>Photos and meter assignments stay on this device. RAVEN reads your chosen local hub over HTTPS. Disconnect to clear the session. Keep exported readings private.</p>'+
       (hmDirectApple?'<p>Apple Home readings and assignments stay in memory until you disconnect. RAVEN excludes them from exports. Use iOS privacy settings to revoke HomeKit permission.</p>':'')+
-      '<p>Weather searches send the place you enter to Open-Meteo. Weather updates use the coordinates of the place you choose.</p>');
+      '<p>Weather searches send the place you enter to Open-Meteo. Weather updates use the coordinates of the place you choose. Check network IP asks GeoJS to estimate your city from your public IP. RAVEN does not save that address.</p>');
   }\n`+ui.slice(ui.indexOf('function hmPins('));
   ui=change(ui,"const local=hmEntities()&&address==='127.0.0.1';","const local=false;");
   ui=change(ui,"const local=input.value.trim()==='127.0.0.1';","const local=false;");

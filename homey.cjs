@@ -5,6 +5,8 @@
 const http = require('node:http');
 const https = require('node:https');
 const { isIPv4 } = require('node:net');
+const dgram = require('node:dgram');
+const { networkInterfaces } = require('node:os');
 const { randomBytes, createHash } = require('node:crypto');
 const IDLE_MS = 30 * 60 * 1000;
 const MAX_BODY = 8192;
@@ -21,6 +23,103 @@ function privateAddress(address) {
   if (typeof address !== 'string' || !isIPv4(address)) return false;
   const [a,b] = address.split('.').map(Number);
   return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
+// One-shot DNS-SD queries on the default LAN (RFC 6762 §§5.1 and 6.7).
+// Ask only for the two hub services. Never follow addresses, URLs or TXT
+// values from a packet. The sender is a suggestion, not an authenticated hub.
+const serviceNames = {homey:'_homey._tcp.local', assistant:'_home-assistant._tcp.local'};
+function discoveryPacket(provider, id) {
+  const header = Buffer.alloc(12);
+  header.writeUInt16BE(id);
+  header.writeUInt16BE(1,4);
+  const labels = serviceNames[provider].split('.').flatMap(l=>[l.length,...Buffer.from(l)]);
+  return Buffer.concat([header,Buffer.from([...labels,0,0,12,0,1])]);
+}
+function announcedHub(bytes, provider, id) {
+  if(bytes.length<12 || bytes.length>9000 || bytes.readUInt16BE()!==id ||
+     (bytes.readUInt16BE(2)&0xf80f)!==0x8000)return false;
+  const questions=bytes.readUInt16BE(4),answers=bytes.readUInt16BE(6);
+  if(questions>8 || answers>64)return false;
+  // mDNS labels may be compressed. Only backward references are allowed,
+  // with independent bounds for the original record and expanded name.
+  function name(at,limit=bytes.length) {
+    let end=0,total=0;
+    const labels=[];
+    for(let i=0;i<64&&at<limit;i++){
+      const n=bytes[at++];
+      if(!n)return {labels,end:end||at};
+      if((n&192)===192 && at<limit){
+        const pointer=(n&63)*256+bytes[at++];
+        if(pointer<12||pointer>=at-2)return null;
+        if(!end)end=at;
+        limit=at-2;at=pointer;continue;
+      }
+      if(n>63||at+n>limit||(total+=n+1)>255)return null;
+      labels.push(bytes.toString('utf8',at,at+n).toLowerCase());at+=n;
+    }
+    return null;
+  }
+  const target=serviceNames[provider].split('.');
+  const matches=labels=>labels.length===target.length&&target.every((v,i)=>labels[i]===v);
+  let at=12;
+  for(let i=0;i<questions;i++){
+    const q=name(at);
+    if(!q||q.end+4>bytes.length)return false;
+    at=q.end+4;
+  }
+  for(let i=0;i<answers;i++){
+    const owner=name(at);
+    if(!owner||owner.end+10>bytes.length)return false;
+    at=owner.end;
+    const end=at+10+bytes.readUInt16BE(at+8);
+    if(end>bytes.length)return false;
+    if(matches(owner.labels)&&bytes.readUInt16BE(at)===12&&
+       (bytes.readUInt16BE(at+2)&0x7fff)===1&&bytes.readUInt32BE(at+4)>0){
+      const instance=name(at+10,end);
+      if(instance?.end===end&&instance.labels[0]&&matches(instance.labels.slice(1)))return true;
+    }
+    at=end;
+  }
+  return false;
+}
+function localSource(ip,interfaces) {
+  if(!privateAddress(ip))return false;
+  const n=s=>s.split('.').reduce((a,b)=>(a<<8)|Number(b),0);
+  return interfaces.some(i=>i.family==='IPv4'&&!i.internal&&privateAddress(i.address)&&
+    isIPv4(i.netmask)&&n(i.netmask)!==0&&((n(ip)^n(i.address))&n(i.netmask))===0);
+}
+function discoverHub(provider) {
+  return new Promise((resolve,reject)=>{
+    const id=randomBytes(2).readUInt16BE();
+    const query=discoveryPacket(provider,id);
+    const interfaces=Object.values(networkInterfaces()).flat();
+    const socket=dgram.createSocket('udp4'),found=new Set();
+    let finished=false,packets=0;
+    const timer=setTimeout(()=>finish(),2200);
+    function finish(err){
+      if(finished)return;
+      finished=true;clearTimeout(timer);
+      try{socket.close()}catch{}
+      if(err)reject(new BridgeError(503,'Local discovery is unavailable. Enter the address from your hub settings.'));
+      else resolve([...found].sort());
+    }
+    socket.on('error',finish);
+    socket.on('message',(bytes,sender)=>{
+      if(finished||sender.port!==5353||++packets>128||!localSource(sender.address,interfaces))return;
+      if(announcedHub(bytes,provider,id))found.add(sender.address);
+      if(found.size>=12)finish();
+    });
+    try{
+      socket.bind(0,()=>{
+        if(finished)return;
+        try{
+          socket.setMulticastTTL(1);
+          socket.send(query,5353,'224.0.0.251',err=>{if(err)finish(err)});
+        }catch(e){finish(e)}
+      });
+    }catch(e){finish(e)}
+  });
 }
 
 // Homey documents a certificate for <dashed-ip>.homey.homeylocal.com.
@@ -212,8 +311,9 @@ async function parseBody(req) {
   return value;
 }
 
-function createBridge({ host = '127.0.0.1:8792', fetchDevices = getDevices, now = Date.now } = {}) {
+function createBridge({ host = '127.0.0.1:8792', fetchDevices = getDevices, now = Date.now, discover=discoverHub } = {}) {
   const sessions = new Map();
+  const lastDiscovery=new Map();
   function forget(session) {
     clearTimeout(session.timer);
     sessions.delete(session.token);
@@ -239,9 +339,24 @@ function createBridge({ host = '127.0.0.1:8792', fetchDevices = getDevices, now 
       if (req.method !== 'POST') throw new BridgeError(405, 'Use POST.');
       if (req.headers.host !== host || req.headers.origin !== 'http://' + host)
         throw new BridgeError(403, 'Open RAVEN on this computer at http://' + host + '/home/.');
-      if (!['/homey/connect','/homey/read','/homey/disconnect'].includes(req.url))
+      if (!['/homey/connect','/homey/read','/homey/disconnect','/homey/discover'].includes(req.url))
         throw new BridgeError(404,'Unknown hub operation.');
       const body = await parseBody(req);
+      if(req.url==='/homey/discover'){
+        const {provider}=body;
+        if(req.headers['x-raven-session']||Object.keys(body).length!==1||
+          typeof provider!=='string'||!Object.hasOwn(serviceNames,provider))
+          throw new BridgeError(400,'Choose a supported hub to find nearby.');
+        if(now()-(lastDiscovery.get(provider)??-Infinity)<5000)
+          throw new BridgeError(429,'Wait five seconds before looking again.');
+        lastDiscovery.set(provider,now());
+        try{
+          const addresses=await discover(provider);
+          return send(200,{provider,addresses:[...new Set(addresses.filter(privateAddress))].slice(0,12)});
+        }catch{
+          throw new BridgeError(503,'Discovery unavailable. Enter the hub address from its network settings.');
+        }
+      }
       const connecting = req.url === '/homey/connect';
       if (connecting) {
         const provider = body.provider === undefined ? 'homey' : body.provider;
@@ -298,4 +413,4 @@ function createBridge({ host = '127.0.0.1:8792', fetchDevices = getDevices, now 
     }
   };
 }
-module.exports = {createBridge};
+module.exports = {createBridge, discoveryPacket, announcedHub, localSource};

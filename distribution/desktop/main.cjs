@@ -21,6 +21,12 @@ const guides = new Set([
   'https://www.home-assistant.io/integrations/matter/#sharing-a-device-from-another-platform-with-home-assistant',
   'https://www.home-assistant.io/integrations/homekit_controller/',
   'https://www.home-assistant.io/integrations/nest/',
+  'https://www.home-assistant.io/integrations/sma/',
+  'https://www.home-assistant.io/integrations/tesla_fleet/',
+  'https://www.home-assistant.io/integrations/nuki/',
+  'https://www.home-assistant.io/integrations/shelly/',
+  'https://www.home-assistant.io/integrations/hue/',
+  'https://www.home-assistant.io/integrations/tradfri/',
   'https://www.home-assistant.io/integrations/alexa_devices/'
 ]);
 
@@ -33,7 +39,8 @@ function weatherRequest(url, method) {
     const u = new URL(url);
     return !u.username && !u.password &&
       ((u.origin==='https://geocoding-api.open-meteo.com' && u.pathname==='/v1/search') ||
-       (u.origin==='https://api.open-meteo.com' && u.pathname==='/v1/forecast'));
+       (u.origin==='https://api.open-meteo.com' && u.pathname==='/v1/forecast') ||
+       u.href==='https://get.geojs.io/v1/ip/geo.json');
   } catch { return false; }
 }
 

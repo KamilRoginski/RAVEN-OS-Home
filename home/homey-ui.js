@@ -133,7 +133,7 @@ function hmWelcome(){
 function hmHouseholdPanel(){
   const notice=residence?
     'Your photos, settings and meter assignments stay in this browser. Resetting restores your private defaults. <a href="index.html">Open the previous local profile</a>.':
-    'Use one browser profile per home. Share the original RAVEN OS ZIP so each person can connect their own equipment.';
+    'Share the original RAVEN OS ZIP so each person can set up their home and connect their own equipment.';
   return panel(heading('Household',state.household?hmStatus():badge('Demo','demo'))+
     '<p>'+notice+'</p><div class="buttons">'+
     hardwareButton()+
@@ -192,6 +192,7 @@ function hmSummary(){
   else if(active&&!Object.keys(hm.bindings).length)tip='No clear meter matches yet. Use Assign meters to choose a source or check the device list.';
   else if(active&&!hmHasData()&&!warning)tip='No current measurements. Check availability, units and sign direction in Devices.';
   else if(active)tip='New devices and readings sync every 30 seconds while this tab is visible. Check the matches against your hub.';
+  if(active&&hm.error)tip='Readings paused. RAVEN retries in this tab after '+(hmRetryMs(hm.failures||1)/1000)+' seconds. Select Refresh to try now.';
   const title=hm.sample?'Meter preview':active?hmName():'Hardware';
   const status=active&&!hm.sample?badge(hm.error?'Offline':'Read only',hm.error?'demo':'green'):hmStatus();
   return panel(heading(title,status)+warning+`<p>${tip}</p>`+
@@ -239,6 +240,130 @@ function hmAppleGuide(){
     '<p>See on/off states, temperature and battery levels from supported accessories. For solar and whole-home power, choose a hub with energy meters.</p>'+
     '<small>Apple Home readings stay in memory and are excluded from exports. Disconnect to clear them. You can revoke permission in iOS privacy settings.</small>');
 }
+// Vendor guides are routing help. Only the local hub adapter or native
+// HomeKit bridge can supply readings. Never request a vendor login here.
+const hmCatalog={
+  solar:['SMA Solar','sun','sma','Choose the inverter or meter in Home Assistant. Look for current AC generation in watts, then confirm the Solar generation assignment.'],
+  vehicle:['Tesla Fleet','car','tesla_fleet','Complete account and key setup with Home Assistant. Check for charging power or battery sensors. Vehicle controls stay in the original app.'],
+  nuki:['Nuki','lock','nuki','Use a compatible bridge or the Matter setup. Check for a battery sensor. RAVEN cannot unlock or operate the door.'],
+  shelly:['Shelly','energy','shelly','Add your compatible plug, relay or meter to the hub. Check the switch state and power sensor separately.'],
+  hue:['Philips Hue','light','hue','Finish linking the Hue bridge in your hub. Check one lamp state or temperature reading before syncing.'],
+  ikea:['IKEA','devices','tradfri','Use the TRÅDFRI gateway integration or pair a supported DIRIGERA hub through Matter. Look for lights and outlets in your hub.']
+};
+function hmMoreHardware(){
+  return '<div class="hmGuideLink">'+action('hm:catalog',icon('devices',17)+'Find my brand'+icon('next',16),'secondary')+
+    '<small>Solar, charging, locks and lighting</small></div>';
+}
+function hmCatalogView(id){
+  const back=action('hardware','All connection options','link');
+  if(!Object.hasOwn(hmCatalog,id)){
+    return showModal('hardware','Find my brand',back+
+      '<p>Select your equipment for instructions. The hub handles account access and pairing.</p><div class="hwTiles">'+
+      Object.entries(hmCatalog).map(([k,[name,glyph]])=>action('hm:brand-'+k,icon(glyph,20)+'<span><b>'+name+'</b><small>Via a hub</small></span>'+icon('next',16),'hwTile')).join('')+'</div>');
+  }
+  const [name,,slug,guide]=hmCatalog[id];
+  const next=hmActive()?hm.sample||hmAppleActive()?action('nav:devices','Manage current connection','secondary'):
+    action('hardware-refresh','Sync from '+hmName(),'primary'):
+    action('hardware:assistant','Connect Home Assistant','primary')+action('hardware:homey','Connect Homey Pro','secondary');
+  showModal('hardware',name,action('hm:catalog','All brands','link')+
+    '<h3>1. Check your hub</h3><p>'+guide+'</p>'+
+    '<div class="hwLinks"><a href="https://www.home-assistant.io/integrations/'+slug+'/" target="_blank" rel="noopener noreferrer">Home Assistant setup guide ↗</a></div>'+
+    '<h3>2. Bring in the readings</h3><p>If your devices already appear in Homey Pro, use that hub instead. RAVEN reads compatible sensors and switch states through one connection at a time.</p>'+
+    '<div class="buttons">'+next+'</div>'+
+    (['nuki','ikea'].includes(id)?action('hardware:matter','Matter instructions','link'):''));
+}
+function hmPairAssist(route){
+  if(route!=='matter'||!globalThis.BarcodeDetector||!globalThis.createImageBitmap)return '';
+  return '<div class="hmScan">'+action('hm:qr','Check a Matter QR photo','secondary')+
+    '<small id="hmQRStatus" role="status">Checks the code type on this device. Pairing still happens in the hub app.</small></div>';
+}
+function hmQRType(results){
+  if(results.length!==1)return 'Choose a clear picture of a single QR code, or scan the code directly in the hub app.';
+  return /^MT:[A-Z0-9.-]{19,1024}$/.test(results[0].rawValue)?
+    'Matter format detected. Scan the original with the hub app. For an existing pairing, use a fresh sharing code.':
+    'No standard Matter prefix detected. Check the setup label on the accessory.';
+}
+function hmCheckQR(){
+  const status=$('#hmQRStatus');
+  if(!status||!globalThis.BarcodeDetector||!globalThis.createImageBitmap)return;
+  const file=document.createElement('input');
+  file.type='file';file.accept='image/jpeg,image/png,image/webp';
+  file.onchange=async()=>{
+    const photo=file.files[0];file.value='';
+    if(!photo||!status.isConnected)return;
+    if(!/^image\/(?:jpeg|png|webp)$/.test(photo.type)||photo.size>10*1024*1024){
+      status.textContent='Choose a JPEG, PNG or WebP photo under 10 MB.';return;
+    }
+    let bitmap;
+    try{
+      const detector=new BarcodeDetector({formats:['qr_code']});
+      status.textContent='Checking this image on your device…';
+      bitmap=await createImageBitmap(photo,{resizeWidth:1280,resizeQuality:'high'});
+      if(status.isConnected)status.textContent=hmQRType(await detector.detect(bitmap));
+    }catch{status.textContent='Photo scanning unavailable here. Scan directly with the hub app.'}
+    finally{bitmap?.close()}
+  };
+  file.click();
+}
+
+function hmSearchPanel(){
+  return '<div class="hmLookup">'+action('hm:discover',icon('devices',16)+'Find '+hmName()+' nearby','secondary')+
+    '<small id="hmFound" role="status">Ask for this hub on the local network, or enter its address below. Discovery sends no credentials.</small>'+
+    '<div id="hmResults" class="buttons"></div></div>';
+}
+async function hmDiscover(){
+  const current=hm,form=$('#hmConnect'),status=$('#hmFound'),results=$('#hmResults'),start=$('[data-action="hm:discover"]');
+  if(!hmHosted||!form||!start||!results||!status||hmActive()||hm.pending||start.disabled||!['homey','assistant'].includes(hm.provider))return;
+  start.disabled=true;results.replaceChildren();status.textContent='Looking for '+hmName()+' on your network…';
+  try{
+    const reply=await hmPost('discover',{provider:current.provider},'');
+    if(current!==hm||hm.pending||!form.isConnected)return;
+    const addresses=reply.provider===hm.provider&&Array.isArray(reply.addresses)?
+      reply.addresses.filter(a=>typeof a==='string'&&hmPrivateIP(a)).slice(0,12):[];
+    if(!addresses.length){
+      status.textContent='No announcement received. Join the same network as your hub or enter the address from its network settings.';return;
+    }
+    status.textContent='Verify the address in your hub app before selecting it. Discovery cannot verify identity.';
+    for(const address of addresses){
+      const choice=document.createElement('button');
+      choice.type='button';choice.className='secondary';choice.textContent=address;
+      choice.onclick=()=>{
+        if(current!==hm||hm.pending||hmActive()||!form.isConnected)return;
+        const fields=form.elements;
+        if(fields.address.value.trim()!==address){
+          fields.secret.value='';
+          if(fields.hostname)fields.hostname.value='';
+          if(fields.port)fields.port.value='8123';
+        }
+        fields.address.value=address;hmAddressChanged(fields.address);
+        results.replaceChildren();
+        status.textContent='Address selected. Check your settings before connecting.';
+        form.querySelector('#hmError').textContent='';
+        (fields.hostname||fields.secret).focus();
+      };
+      results.append(choice);
+    }
+  }catch(e){
+    if(form.isConnected)status.textContent=e.status===404?'Restart your local RAVEN server to use discovery. You can also enter the IP manually.':e.message;
+  }finally{start.disabled=false}
+}
+function hmDiagnostic(error,provider){
+  if(provider==='apple')return error.message;
+  if(error.status===401)return 'Session ended. Sign in to the same hub again. Your saved meter assignments are unchanged.';
+  if(error.status===403)return error.message+' Reconnect with a valid '+(provider==='assistant'?'access token.':'device read key.');
+  if(error.status===504)return error.message+' Check that both devices are on the same home network and the hub is awake.';
+  if(error.status===502)return error.message+' '+(provider==='assistant'?'Confirm the HTTPS port and certificate hostname.':'Confirm the IP in the Homey app.');
+  return error.message;
+}
+function hmRetryMs(failures){
+  return Math.min(300000,30000*2**Math.max(0,failures-1));
+}
+function hmPoll(recovered=false){
+  if(document.hidden||!hm.session||mode==='hmDialog'||hm.pending)return;
+  if(!recovered&&hm.retryAt>Date.now())return;
+  return hmUpdate();
+}
+
 function hmConnection(){
   const assistant=hmEntities();
   const providers=Object.entries(hmProviders).map(([id,name])=>
@@ -268,19 +393,112 @@ function hmConnection(){
     <a href="https://support.homey.app/hc/en-us/articles/8178797067292" target="_blank" rel="noopener noreferrer">Homey API key guide ↗</a>`;
   return `${tools}
     <div class="columns">${panel(heading('Connect '+hmName(),badge('Read only'))+
-      '<p>RAVEN keeps your '+(assistant?'token':'key')+' in memory for this session. RAVEN only reads device data.</p>'+connection)}
+      '<p>RAVEN keeps your '+(assistant?'token':'key')+' in memory for this session. RAVEN only reads device data.</p>'+
+      (hmHosted&&!globalThis.RavenNative?hmSearchPanel():'')+connection)}
     ${panel(heading('Before you connect')+guide)}</div>`;
 }
+// IDs can repeat when a bridge reports the same source twice. Keep one
+// copy of identical records. Quarantine conflicting readings rather than
+// choosing an arbitrary value or combining measurements.
+function hmInventory(devices){
+  const unique=new Map(),conflicts=new Set();
+  let duplicates=0;
+  for(const d of devices){
+    if(!d||typeof d.id!=='string'||!d.id||!Array.isArray(d.capabilities))continue;
+    const ids=new Set(d.capabilities.map(c=>c?.id));
+    if(ids.size!==d.capabilities.length||d.capabilities.some(c=>!c?.id)){
+      conflicts.add(d.id);duplicates++;continue;
+    }
+    const first=unique.get(d.id);
+    if(!first){unique.set(d.id,d);continue}
+    duplicates++;
+    if(JSON.stringify(first)!==JSON.stringify(d))conflicts.add(d.id);
+  }
+  for(const id of conflicts)unique.delete(id);
+  return {devices:[...unique.values()],duplicates,conflicts:conflicts.size};
+}
+function hmRoomSuggestion(d){
+  const text=(d.name+' '+(hmEntities()?d.id:'')).replace(/[_-]/g,' ').toLowerCase();
+  const pattern=[
+    ['Kitchen',/\b(kitchen|küche|kueche)\b/],
+    ['Living room',/\b(living room|lounge|wohnzimmer)\b/],
+    ['Bedroom',/\b(bedroom|schlafzimmer)\b/],
+    ['Bath',/\b(bathroom|bath|badezimmer)\b/],
+    ['Garage',/\b(garage|garagensteckdose|carport)\b/],
+    ['Garden',/\b(garden|yard|garten|patio)\b/],
+    ['Office',/\b(office|study|studio|büro|buero)\b/],
+    ['Basement',/\b(basement|cellar|keller)\b/],
+    ['Roof',/\b(roof|dach)\b/],
+    ['Hallway',/\b(hall|hallway|flur)\b/],
+    ['Utility room',/\b(utility room|boiler room|heizraum)\b/]
+  ];
+  const matched=pattern.filter(([,test])=>test.test(text));
+  return matched.length===1?matched[0][0]:'';
+}
+function hmRooms(){
+  const raw=hm.sample||hmAppleActive()?hm.rooms:state.deviceRooms?.[hm.hub];
+  return new Map((Array.isArray(raw)?raw:[]).filter(pair=>Array.isArray(pair)&&pair.length===2&&
+    typeof pair[0]==='string'&&typeof pair[1]==='string'&&pair[1].length<=48));
+}
+const hmRoomForms=new WeakMap();
+function hmRoomEditor(){
+  if(!hmActive()||hm.error||!hm.devices.length)return;
+  const rooms=hmRooms();
+  showModal('hmDialog','Organize rooms','<p>Names in grey are suggestions from device labels. Add your own room name to override one. '+(hm.sample||hmAppleActive()?'Changes last for this connection.':'Labels stay in this browser.')+'</p>'+
+    '<form id="hmRooms" class="hmForm">'+hm.devices.map((d,i)=>
+      '<label>'+esc(d.name)+'<input autocomplete="off" name="room'+i+'" maxlength="48" placeholder="'+esc(hmRoomSuggestion(d)||'Other devices')+'" value="'+esc(rooms.get(d.id)||'')+'"></label>').join('')+
+    '<button class="primary hmSave">Save rooms</button></form>');
+  const form=$('#hmRooms');
+  hmRoomForms.set(form,{source:hm,deviceIds:hm.devices.map(d=>d.id)});
+}
+function hmSaveRooms(form){
+  const draft=hmRoomForms.get(form);
+  if(draft?.source!==hm||!hmActive()||hm.error)return closeModal();
+  const rooms=hmRooms();
+  draft.deviceIds.forEach((id,i)=>{
+    const value=form.elements['room'+i].value.trim().slice(0,48);
+    if(value)rooms.set(id,value);else rooms.delete(id);
+  });
+  if(hm.sample||hmAppleActive())hm.rooms=[...rooms];
+  else{
+    (state.deviceRooms??={})[hm.hub]=[...rooms];
+    if(!persist())toast('Room labels apply to this tab only.');
+  }
+  closeModal();navigate('devices');
+}
+function hmHealth(){
+  const unavailable=hm.devices.filter(d=>!d.available).length;
+  const stale=hm.devices.flatMap(d=>d.capabilities).filter(c=>hmStale(c,hm.sample?Date.parse(hm.at):Date.now())).length;
+  const low=hm.devices.filter(d=>d.available&&d.capabilities.some(c=>
+    c.units==='%'&&/battery/i.test(c.id)&&finite(c.value)&&c.value>=0&&c.value<=15&&hm.bindings.batterySOC?.id!==hmKey(d,c))).length;
+  const issues=[
+    unavailable&&unavailable+' offline',stale&&stale+' outdated '+(stale===1?'reading':'readings'),low&&low+' low '+(low===1?'battery':'batteries'),
+    hm.duplicates&&hm.duplicates+' repeated source '+(hm.duplicates===1?'ID':'IDs'),
+    hm.conflicts&&hm.conflicts+' conflicting '+(hm.conflicts===1?'source hidden':'sources hidden')
+  ].filter(Boolean);
+  return '<div class="hmHealth">'+(issues.length?'<span class="gold">'+esc(issues.join(' · '))+'</span>':'<small>Rooms are suggested from device names.</small>')+
+    action('hm:rooms','Edit rooms','secondary')+'</div>';
+}
+
 function hmDeviceList(){
+  if(!hm.devices.length&&hm.conflicts)return panel(heading('Conflicting devices')+'<p>Some readings share one ID but disagree. Resolve duplicate IDs in your hub, then refresh.</p>');
   if(!hm.devices.length)return panel(heading('Device list')+'<p>No supported readings found. Check your devices and read access in '+hmName()+', then refresh.</p>');
-  return `<div class="hmList">${hm.devices.map(d=>panel(heading(esc(d.name),badge(d.available?'Available':'Offline',d.available?'green':'demo'))+
+  const rooms=hmRooms(),groups=new Map();
+  for(const d of hm.devices){
+    const room=rooms.get(d.id)||hmRoomSuggestion(d)||'Other devices';
+    if(!groups.has(room))groups.set(room,[]);
+    groups.get(room).push(d);
+  }
+  const card=d=>panel(heading(esc(d.name),badge(d.available?'Available':'Offline',d.available?'green':'demo'))+
     d.capabilities.map(c=>{
       const stale=hmStale(c,hm.sample?Date.parse(hm.at):Date.now());
       const value=stale||c.value===null?'—':typeof c.value==='boolean'?(c.value?'On':'Off'):esc(c.value+' '+c.units);
       const hint=hmAppleActive()?(c.lastUpdated?'Checked at ':'No reading'):stale?'Outdated · ':c.lastUpdated?'':'Update time unknown';
       const linked=hmFields.filter(k=>hm.bindings[k]?.id===hmKey(d,c)).map(k=>(hm.auto[k]?'Auto · ':'Assigned · ')+model.metrics[k].label);
       return `<div class="detail"><span>${esc(c.title)}<small>${hint}${c.lastUpdated?dated(c.lastUpdated):''}</small>${linked.length?'<small class="hmLinked">'+esc(linked.join(', '))+'</small>':''}</span><b>${value}</b></div>`;
-    }).join(''),'hmCard')).join('')}</div>`;
+    }).join(''),'hmCard');
+  return hmHealth()+'<div class="hmList">'+[...groups].sort(([a],[b])=>a.localeCompare(b)).map(([room,members])=>
+    '<h3 class="hmGroup">'+esc(room)+' <small>'+members.length+'</small></h3>'+members.map(card).join('')).join('')+'</div>';
 }
 function hmDevices(){
   if(!hmActive())return `<div class="stack">${hmConnection()}${panel(heading(hmDirectApple?'Explore sample devices':'No hub yet?')+
@@ -397,15 +615,32 @@ async function hmUpdate(force=false){
     if(data.hub!==hm.hub||(data.provider??'homey')!==hm.provider)
       throw Object.assign(Error('The connected system changed. Please reconnect.'),{status:401});
     const previous=new Set(hm.devices.map(d=>d.id));
-    Object.assign(hm,{at:data.at,devices:data.devices,error:''});
+    const recovered=Boolean(hm.error);
+    Object.assign(hm,{at:data.at,...hmInventory(data.devices),error:'',failures:0,retryAt:0});
+    if(hm.savedSamples){
+      hm.samples=hm.savedSamples;delete hm.savedSamples;
+      // Break chart lines across an outage rather than inventing measurements.
+      if(hm.gapAt>hm.samples.at(-1)?.at&&hm.gapAt<hm.at)
+        hm.samples.push({at:hm.gapAt,values:Object.fromEntries(hmFields.map(k=>[k,null]))});
+      delete hm.gapAt;
+    }
     hmSyncMeters();
     hmSnapshot();
     const added=hm.devices.filter(d=>!previous.has(d.id)).length;
-    if(force)toast(added?added+' new device'+(added===1?'':'s')+' synced':hmName()+' is up to date');
+    if(recovered)toast(hmName()+' reconnected');
+    else if(force)toast(added?added+' new device'+(added===1?'':'s')+' synced':hmName()+' is up to date');
   }catch(e){
     if(current!==hm)return;
     if([401,403].includes(e.status))hmClose();
-    hm.error=e.message;hm.devices=[];hm.samples=[];hm.at=null;
+    else{
+      hm.failures=(hm.failures||0)+1;
+      hm.retryAt=Date.now()+hmRetryMs(hm.failures);
+      if(hm.samples.length){
+        hm.savedSamples=hm.samples;
+        hm.gapAt=new Date().toISOString();
+      }
+    }
+    hm.error=hmDiagnostic(e,hm.provider);hm.devices=[];hm.samples=[];hm.at=null;
   }finally{
     current.pending=false;
   }
@@ -470,14 +705,14 @@ async function hmConnect(form){
     if(hm!==current||!form.isConnected){
       await hmPost('disconnect',{},data.token);return;
     }
-    hm={...hmBlank(current.provider),session:data.token,hub:data.hub,at:data.at,devices:data.devices};
+    hm={...hmBlank(current.provider),session:data.token,hub:data.hub,at:data.at,...hmInventory(data.devices)};
     hmSyncMeters();
     imported=null;hmSnapshot();navigate('devices');
     toast(hmName()+' connected · '+hm.devices.length+' compatible '+(hmEntities()?'entities':'devices'));
   }catch(e){
     if(hm===current){
-      hm.error=e.message;
-      error.textContent=e.message;
+      hm.error=hmDiagnostic(e,hm.provider);
+      error.textContent=hm.error;
       button.disabled=false;button.textContent='Connect '+hmName();
     }
   }finally{
@@ -490,9 +725,13 @@ async function hmConnect(form){
 }
 function hmStart(){
   document.addEventListener('input',event=>hmAddressChanged(event.target));
-  setInterval(()=>{if(!document.hidden&&hm.session&&mode!=='hmDialog')hmUpdate()},30000);
+  setInterval(()=>{if(!hm.error)hmPoll()},30000);
+  // An upstream timeout can occur between the normal 30 s polls. Keep
+  // retry timing close to the displayed delay without extra requests.
+  setInterval(()=>{if(hm.error)hmPoll()},5000);
+  window.addEventListener('online',()=>{if(hm.error)hmPoll(true)});
   document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden&&hm.session&&(hmAppleActive()||!hm.at||Date.now()-Date.parse(hm.at)>30000))hmUpdate();
+    if(!document.hidden&&hm.session&&(hmAppleActive()||!hm.at||Date.now()-Date.parse(hm.at)>30000))hmPoll();
   });
   window.addEventListener('pagehide',()=>{
     const secret=$('#hmConnect input[name="secret"]');
@@ -525,7 +764,7 @@ async function hmAppleConnect(form){
       await hmPost('disconnect',{},data.token);
       return;
     }
-    hm={...hmBlank('apple'),session:data.token,hub:data.hub,at:data.at,devices:data.devices,homeName:selected.name};
+    hm={...hmBlank('apple'),session:data.token,hub:data.hub,at:data.at,...hmInventory(data.devices),homeName:selected.name};
     hmSyncMeters();
     imported=null;hmSnapshot();
     if(page==='devices')navigate('devices');else render();
@@ -544,6 +783,7 @@ async function hmAppleConnect(form){
   }
 }
 async function hmSubmit(form){
+  if(form.id==='hmRooms')return hmSaveRooms(form);
   if(form.id==='hmConnect')return hmConnect(form);
   if(form.id==='hmApple')return hmAppleConnect(form);
   const f=new FormData(form);
@@ -559,6 +799,14 @@ async function hmSubmit(form){
     for(const k of hmMapFields()){
       const id=f.get(k);
       if(id)bindings[k]={id,reverse:f.has(k+'Reverse')};
+    }
+    const ids=new Set();
+    for(const [field,binding] of Object.entries(bindings)){
+      if(ids.has(binding.id)){
+        form.elements[field].focus();
+        return toast('This sensor is already assigned. Use a different sensor or leave the reading blank.');
+      }
+      ids.add(binding.id);
     }
     const skipped=new Set(hmAppleActive()?hm.excluded:state.unassigned?.[hm.hub]||[]);
     let changed=false;
@@ -585,7 +833,12 @@ async function hmSubmit(form){
   }
 }
 async function hmHandle(arg){
+  if(arg.startsWith('brand-'))return hmCatalogView(arg.slice(6));
   switch(arg){
+    case 'catalog':return hmCatalogView();
+    case 'qr':return hmCheckQR();
+    case 'discover':return hmDiscover();
+    case 'rooms':return hmRoomEditor();
     case 'apple':case 'homey':case 'assistant':return hmChooseProvider(arg);
     case 'apple-cancel':
       if(hmDirectApple&&hm.provider==='apple'&&!hmActive()){hmClose();navigate('devices')}

@@ -18,7 +18,11 @@ test('only a clean public tree and one installer icon can ship', () => {
   assert(!files.has('home/personal.js'));
 });
 
-test('only weather searches and forecast reads can leave the desktop renderer', () => {
+test('only weather, search and the exact IP city lookup can leave the desktop renderer', () => {
+  const city='https://get.geojs.io/v1/ip/geo.json';
+  assert(weatherRequest(city,'GET'));
+  assert(!weatherRequest(city+'?ip=203.0.113.1','GET'));
+  assert(!weatherRequest(city,'POST'));
   assert(weatherRequest('https://geocoding-api.open-meteo.com/v1/search?name=Rome','GET'));
   const url='https://api.open-meteo.com/v1/forecast';
   assert(weatherRequest(url,'GET'));

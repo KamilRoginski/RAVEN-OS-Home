@@ -1,4 +1,10 @@
-# RAVEN OS Home 0.7
+# RAVEN OS Home 0.8
+
+## Connect a home
+
+Choose **Connect hardware** on the welcome screen or in the sidebar. If you already have a compatible local hub, select it. On a local server you can look for a nearby hub on your network. Review the suggested address before connecting. Manual entry remains available. Use a read-only access key where your hub supports one. The hosted demo has no local bridge.
+
+If you only know the manufacturer, select **Find my brand**. Follow the pairing instructions in the provider app, then sync your hub. The Matter photo checker on supported browsers recognizes the code format locally. It cannot commission a device. Native iOS can connect to Apple Home with permission. Other platform guides describe connections through compatible hubs. RAVEN never needs a manufacturer's account password.
 
 On the overview, the lightning button shows the direction of your grid connection and the current power. Select it for a diagram of the measured paths. Gold traces show solar generation, blue shows imports, violet shows exports and cyan shows home use. The diagram adapts to missing readings. File readings stay still and overdue readings stop moving. Set reduced motion on your device to keep only the direction arrows. The dashboard never treats battery percentage as power.
 
@@ -25,6 +31,8 @@ On iPhone or Android, open the live web app in Safari or Chrome and choose **Add
 For an actual connection, start with the local server below. File mode and the server have separate browser storage. Use server mode from the beginning if you want to keep the same household setup when you add a hub.
 
 ## Weather for a place you choose
+
+**Check network IP** asks [GeoJS](https://www.geojs.io/) to show your public IP and estimate your city. Your provider or VPN may be in a different town. Choose **Use this city for weather** and **Save location** to adopt the estimate, or select a search result instead. RAVEN does not save the IP address.
 
 During setup or in **Settings → Residence**, type a city or postal code and choose the matching town and region. On **Overview**, select the location under the home name to search again. **Use my location** requests a single reading from your device. Check the preview and save. Tap the temperature for conditions, humidity, wind, the estimate time and a manual refresh. RAVEN refreshes conditions about every 15 minutes while visible. Search still works when device permission is denied. A plain saved label does not request weather.
 

@@ -13,6 +13,11 @@
 .wxHelp a:hover{color:var(--accent)}
 .wxStatus{color:var(--accent);font-variant-numeric:tabular-nums}
 .wxStatus:empty{display:none}
+.wxNetwork{margin-top:12px;padding-top:5px;border-top:1px solid var(--border)}
+.wxNetwork small{line-height:1.55;font-size:.77rem;overflow-wrap:anywhere}
+.wxNetwork .link,#profile .wxNetwork .link,.hmForm .wxNetwork .link{min-height:38px;gap:6px;font-size:.82rem}
+.wxNetwork [hidden],.wxAddresses small:empty{display:none}
+.wxAddresses small{margin-top:6px;color:#c6d6e8;font-variant-numeric:tabular-nums;user-select:text}
 .wxList{margin-top:6px;max-height:min(30dvh,221px);overflow-y:auto;overscroll-behavior:contain;border-radius:10px;background:#0b141f;border:1px solid #2f455a}
 .wxList [role=option]{display:flex;align-items:center;gap:11px;padding:9px 13px;min-height:48px;cursor:pointer;overflow-wrap:anywhere}
 .wxList [role=option]+[role=option]{border-top:1px solid var(--border)}

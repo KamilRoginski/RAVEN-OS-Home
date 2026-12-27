@@ -14,7 +14,7 @@ const startPage=personal?'/home/personal.html':'/home/';
 const home='http://'+base+startPage;
 const policy=[
   "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
-  "connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com", "img-src 'self' blob: data:", "font-src 'self'",
+  "connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://get.geojs.io", "img-src 'self' blob: data:", "font-src 'self'",
   "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'", "manifest-src 'self'"
 ].join('; ');
 function handler(req,res){
@@ -25,6 +25,20 @@ function handler(req,res){
   if(req.headers.host!==base||(req.headers.origin&&req.headers.origin!=='http://'+base))return res.writeHead(403).end();
   if(req.url.startsWith('/homey/'))return bridge(req,res);
   if(req.method!=='GET')return res.writeHead(405).end();
+  // The host and origin guards above keep this private endpoint on loopback.
+  // No hostnames, adapter names, MAC addresses or network probes are needed.
+  if(personal&&req.url==='/network-info'){
+    if(req.headers['x-raven-network']!=='local'||(req.headers['sec-fetch-site']&&req.headers['sec-fetch-site']!=='same-origin'))
+      return res.writeHead(403).end();
+    const addresses=new Set();
+    try{
+      for(const row of Object.values(require('node:os').networkInterfaces()).flat()){
+        if(!row||row.internal||row.family!=='IPv4')continue;
+        if(/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(row.address))addresses.add(row.address);
+      }
+    }catch{ /* A device may have no readable private interfaces. */ }
+    return res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({addresses:[...addresses]}));
+  }
   if(req.url==='/'||(personal&&req.url==='/home/'))return res.writeHead(302,{Location:startPage}).end();
   if(req.url==='/clean-copy'){
     if(req.headers['x-raven-copy']!=='download')return res.writeHead(403).end();

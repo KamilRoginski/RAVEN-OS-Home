@@ -11,11 +11,11 @@ function harness(){
   const requests=[],handlers={},timers=new Map();
   let answer=()=>({timezone:'Europe/Paris',current:{time:Math.floor(Date.now()/1000),temperature_2m:18.3,weather_code:61}});
   const context=vm.createContext({
-    URLSearchParams,AbortController,state,icon:()=>'',esc:s=>String(s).replaceAll('<','&lt;').replaceAll('"','&quot;'),
+    URL,URLSearchParams,AbortController,state,icon:()=>'',esc:s=>String(s).replaceAll('<','&lt;').replaceAll('"','&quot;'),
     navigator:{},window:{addEventListener(){}},
     document:{hidden:false,querySelector(){return null},addEventListener(event,fn){handlers[event]=fn}},
     setInterval(){},setTimeout(fn,delay){timers.set(fn,delay);return fn},clearTimeout(fn){timers.delete(fn)},
-    fetch:async(url,params)=>{requests.push({url:new URL(url),params});return {ok:true,json:async()=>answer()}}
+    fetch:async(url,params)=>{requests.push({url:new URL(url,context.location?.origin),params});return {ok:true,json:async()=>answer(url)}}
   });
   vm.runInContext(script,context);
   const api=context.RavenWeather;
@@ -23,12 +23,104 @@ function harness(){
   const status={},list={id:'results',replaceChildren(){this.innerHTML=''}};
   const input={value:'',isConnected:true,dataset:{},setAttribute(){},removeAttribute(){},matches:()=>true,closest:()=>box};
   input.form={elements:{place:input}};
-  const box={isConnected:true,querySelector:s=>({input,'.wxList':list,'.wxStatus':status}[s])};
-  return {api,state,requests,status,list,input,handlers,context,box,reply(fn){answer=fn},
+  const lan={},external={},use=button('network-use'),check=button('network');
+  function button(wx){const b={dataset:{wx},closest:s=>s==='.wxField'?box:s==='[data-wx]'?b:null};return b}
+  const box={isConnected:true,querySelector:s=>({input,'.wxList':list,'.wxStatus':status,'.wxLAN':lan,
+    '.wxPublic':external,'[data-wx="network-use"]':use}[s])};
+  return {api,state,requests,status,list,input,handlers,context,box,lan,external,use,check,reply(fn){answer=fn},
     async runSearch(){
       for(const [fn,delay] of timers)if(delay<1000){timers.delete(fn);await fn()}
     }};
 }
+test('Time zone stays with the selected weather location and ignores invalid zone IDs',async()=>{
+  const h=harness();
+  assert.equal(h.api.timeZone(),null);
+  h.state.weatherLocation={name:'Station',latitude:49,longitude:2};
+  h.api.sync();
+  await tick();
+  assert.equal(h.api.timeZone(),'Europe/Paris');
+  h.state.weatherLocation={name:'Second station',latitude:52,longitude:7};
+  assert.equal(h.api.timeZone(),null);
+  h.reply(()=>({timezone:'Invalid/Station',current:{time:Math.floor(Date.now()/1000),temperature_2m:14,weather_code:1}}));
+  h.api.sync();
+  await tick();
+  assert.equal(h.api.timeZone(),null);
+});
+test('network lookup is opt-in, keeps the selected place, and offers a separate rounded city draft',async()=>{
+  const h=harness(),{api,handlers,state,requests,input,external,use,check}=h;
+  assert.match(api.field('Existing city'),/Check network IP.*GeoJS/);
+  const saved=state.weatherLocation={name:'Existing city',latitude:49,longitude:10};
+  input.value=saved.name;
+  input.dataset.place=JSON.stringify(saved);
+  assert.equal(requests.length,0);
+  h.reply(()=>({ip:'2001:db8::5',city:'Sample',country:'Germany',latitude:'48.26571',longitude:'9.9941'}));
+  await handlers.click({target:check});
+  assert.equal(requests.length,1);
+  const {url,params}=requests[0];
+  assert.equal(url.href,'https://get.geojs.io/v1/ip/geo.json');
+  assert.equal(params.headers,undefined);
+  assert.equal(params.credentials,'omit');
+  assert.equal(params.referrerPolicy,'no-referrer');
+  assert.equal(params.redirect,'error');
+  assert.equal(params.cache,'no-store');
+  assert.equal(api.selection(input.form).name,'Existing city');
+  assert.match(external.textContent,/2001:db8::5.*Sample, Germany/);
+  assert.equal(use.hidden,false);
+  handlers.click({target:use});
+  assert.deepEqual(JSON.parse(JSON.stringify(api.selection(input.form))),{name:'Sample, Germany',latitude:48.27,longitude:9.99});
+  assert.equal(state.weatherLocation,saved);
+  assert.doesNotMatch(JSON.stringify(state)+input.dataset.place+requests[1].url.href,/db8|48\.26571/);
+  await tick();
+});
+test('only the private local profile requests LAN addresses, independently of public lookup failures',async()=>{
+  const h=harness(),{context,requests,handlers,check,lan,external,use,input}=h;
+  context.location={origin:'http://127.0.0.1:8792'};
+  h.reply(url=>{
+    if(url==='/network-info')return {addresses:['192.168.10.2','bad']};
+    throw Error('Offline');
+  });
+  input.value='Typed place';
+  await handlers.click({target:check});
+  assert.equal(requests.length,1);
+  context.RavenHome={};
+  await handlers.click({target:check});
+  assert.equal(requests.length,3);
+  assert.equal(requests[2].url.pathname,'/network-info');
+  assert.equal(requests[2].params.headers['X-Raven-Network'],'local');
+  assert.match(lan.textContent,/192\.168\.10\.2$/);
+  assert.match(external.textContent,/unavailable/);
+  assert.equal(input.value,'Typed place');
+  assert.equal(use.hidden,true);
+  assert.equal(check.disabled,false);
+  context.location.origin='http://127.0.0.1:8793';
+  h.reply(()=>({ip:'203.0.113.8',city:'No coordinates'}));
+  await handlers.click({target:check});
+  assert.equal(requests.length,4);
+  assert.match(external.textContent,/203\.0\.113\.8/);
+  assert.equal(lan.textContent,'');
+  assert.equal(use.hidden,true);
+});
+test('scene weather is limited to the selected station and a fresh observation',async()=>{
+  const h=harness(),{state,api,requests}=h;
+  assert.equal(api.observation(),null);
+  state.weatherLocation={name:'Selected',latitude:47,longitude:10};
+  const time=Math.floor(Date.now()/1000);
+  h.reply(()=>({current:{time,temperature_2m:8.4,is_day:0,weather_code:61,wind_speed_10m:18,cloud_cover:87,precipitation:.6}}));
+  api.sync();await tick();
+  assert.deepEqual(JSON.parse(JSON.stringify(api.observation())),{
+    code:61,daylight:false,windKmh:18,description:'Light rain',temperature:'8°C',at:time*1000,cloud:.87,precipitation:.6
+  });
+  assert.equal(requests.length,1);
+  state.weatherLocation.longitude=11;
+  assert.equal(api.observation(),null);
+  state.weatherLocation.longitude=10;
+  h.reply(()=>({current:{time:time-4000,temperature_2m:9,is_day:1,weather_code:0}}));
+  api.sync(true);await tick();
+  assert.equal(api.observation(),null);
+  h.reply(()=>({current:{time,temperature_2m:8.4,weather_code:61}}));
+  api.sync(true);await tick();
+  assert.equal(api.observation(),null);
+});
 test('old labels are never geocoded and a changed label clears the saved weather station',()=>{
   const {api,state,input,requests}=harness();
   assert.equal(api.header('outdoor sensor'),'outdoor sensor');
