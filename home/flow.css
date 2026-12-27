@@ -1,0 +1,46 @@
+/* Transparent light trails share the photo transform. The land and the
+   building stay visible beneath the thin outline and the luminous center. */
+.flowLayer,.flowLayer svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.flowLayer{z-index:1}
+.solar,.household .plane .pin0{--wire:#ffd268}
+.load,.household .plane .pin2{--wire:#47edff}
+.import,.household .plane .pin1{--wire:#8bc5ff}
+.export,.household .plane .pin1.export{--wire:#c8abff}
+.household .plane .pin3{--wire:#6ef5ba}
+.wire{fill:none;stroke:var(--wire);stroke-linecap:round;stroke-linejoin:round}
+.wire path{vector-effect:non-scaling-stroke}
+.wire .contrast{stroke:#05101c;stroke-width:6;opacity:.5}
+.wire .glow{stroke-width:9;opacity:.26;filter:blur(3px)}
+.wire .core{stroke-width:2.5;opacity:.68}
+.wire .spark,.wire .head{stroke-width:3;stroke-dasharray:13 46;animation:powerTransit var(--cycle) linear infinite}
+.wire .head{stroke:#fff;stroke-dasharray:3 56;stroke-width:3.3;stroke-dashoffset:-10}
+.wire .arrow{stroke-width:2.4;stroke:#fff;filter:drop-shadow(0 1px 2px #071323)}
+@keyframes powerTransit{to{stroke-dashoffset:-59}}
+.wire .head{animation-name:powerHead}
+@keyframes powerHead{to{stroke-dashoffset:-69}}
+.flowJoint{position:absolute;transform:translate(-50%,-50%);background:#efffff;width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 3px #0f2335c9,0 0 0 5px #83eaff94,0 0 14px #72edff}
+.flowLayer.draft .wire{opacity:.6;stroke-dasharray:4 6}
+.flowLayer.draft .flowJoint{display:none}
+.plane .pin .pinDot{background:var(--wire,var(--accent));border-color:white;box-shadow:0 0 0 5px #0720357a,0 0 12px var(--wire,var(--accent))}
+.plane .pin.sel .pinDot{background:white;box-shadow:0 0 0 7px #32ffff7d}
+.plane .pin .pinLabel .icon,.flowLabel .icon{color:var(--wire,var(--accent))}
+.flowBtn{font-size:.8rem;margin-left:auto;padding:7px 12px;gap:6px;max-width:100%}
+.flowBtn .icon{color:#74ecff}
+.mapBottom .mapInfo{margin-left:2px;align-self:center}
+.flowLabel{display:inline-flex;align-items:center;gap:7px}
+.flowDialog .detail{padding-block:15px}
+.flowDialog .buttons{margin-top:20px}
+.flowDialog p{margin-block:14px;line-height:1.55}
+.pin4{--line:27px}
+.editing .pin.sel .pinLabel{pointer-events:none}
+.editing .pin4 .pinLabel{top:calc(50% + 28px);bottom:auto}
+.editing .pin4:before{top:50%;bottom:auto;height:28px}
+.editBar select{padding:7px 8px;max-width:118px}
+.map .layers{max-height:calc(100% - 65px);overflow-y:auto}
+@container(max-width:530px){
+ .mapBottom .mapInfo{display:none}
+ .flowBtn{font-size:.75rem;padding:6px 9px;min-height:32px}
+ .editBar{flex-wrap:wrap;justify-content:center;padding:8px;gap:5px}
+ .editBar>span{display:block;width:100%;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){.flowLayer .spark,.flowLayer .head{animation:none;display:none}}

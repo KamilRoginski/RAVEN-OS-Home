@@ -14,7 +14,7 @@ const startPage=personal?'/home/personal.html':'/home/';
 const home='http://'+base+startPage;
 const policy=[
   "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
-  "connect-src 'self'", "img-src 'self' blob: data:", "font-src 'self'",
+  "connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com", "img-src 'self' blob: data:", "font-src 'self'",
   "base-uri 'none'", "frame-ancestors 'none'", "form-action 'none'", "manifest-src 'self'"
 ].join('; ');
 function handler(req,res){

@@ -1,4 +1,4 @@
-# RAVEN OS Home 0.5
+# RAVEN OS Home 0.6
 
 Create a local home dashboard with your own property photos, devices and energy charts. RAVEN reads compatible measurements from Homey Pro or Home Assistant. Each household runs a separate copy. No RAVEN account or subscription is required.
 
@@ -22,6 +22,24 @@ On iPhone or Android, open the live web app in Safari or Chrome and choose **Add
 
 For an actual connection, start with the local server below. File mode and the server have separate browser storage. Use server mode from the beginning if you want to keep the same household setup when you add a hub.
 
+## Weather for a place you choose
+
+During setup or in **Settings → Residence**, type a city or postal code and choose the matching town and region. On **Overview**, select the location under the home name to search again. **Use my location** requests a single reading from your device. Check the preview and save. Tap the temperature for conditions, humidity, wind, the estimate time and a manual refresh. RAVEN refreshes conditions about every 15 minutes while visible. Search still works when device permission is denied. A plain saved label does not request weather.
+
+Search text goes to [Open-Meteo](https://open-meteo.com/) as you type. Weather requests use coordinates rounded to two decimal places. Search by town instead of entering a street address. Weather requires internet access and stays separate from sensor readings. Open the location selector and choose **Remove weather** to clear the saved selection. Places come from [GeoNames](https://www.geonames.org/). Weather data is provided by Open-Meteo under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [free API](https://open-meteo.com/en/terms) is for noncommercial use. Arrange a commercial service before monetizing the app.
+
+## Power lines on your photo
+
+Choose **Settings → Property views → Choose photo**. Set the solar, grid, home and battery markers and place **Junction** where the electrical feeds meet. Each image keeps its own positions. Choose **Done**. On Overview, tap the bolt in the lower right of the photo for the legend, positioning and visibility controls.
+
+Gold runs from solar to the junction. Blue shows grid imports, violet points back toward the grid during exports and cyan shows home consumption. Pulse speed increases with measured power. A battery percentage alone cannot show whether the battery is charging. Missing or zero readings do not animate. Historical imports and reduced-motion mode use static arrows. **Sample flow** uses simulated power. The photo itself is a still image.
+
+## Direct Apple Home in the native iOS build
+
+With an installed, signed iOS build, end the sample preview or disconnect the current hub. Choose **Connect hardware → Apple Home → Choose an Apple home**. Approve access in iOS, select a home and tap **Connect Apple Home**. Supported devices show switch states, temperature and accessory batteries. This read-only connection does not require re-pairing or a hub credential. Apple Home readings and assignments stay in memory and are excluded from exports. Disconnect to clear them. For solar and whole-house watts, switch to a hub with energy meters.
+
+The website, home-screen web app, Android and desktop builds use the compatible hub route below. This ZIP contains the browser and local server edition only.
+
 ## Connect hardware
 
 Start the local server using steps 1–3 below for either hub. Choose **Connect hardware** on the welcome screen or dashboard. Pick your hub if it already lists your devices. You can connect one hub at a time. RAVEN reads measurements and supported on/off states. Device controls, scenes, camera feeds, third-party accounts and automations do not transfer.
@@ -41,7 +59,7 @@ Use temporary pairing codes in the hub app. Never paste them or third-party acco
 
 1. Install [Node.js](https://nodejs.org/) version 22.2 or later. No additional packages are required.
 2. On Windows, double-click `Start_RAVEN.cmd`. On macOS, you can also run `sh Start_RAVEN.command` in the extracted folder. On macOS or Linux, open a terminal in the extracted RAVEN-OS folder and run `node server.cjs`. Leave that window open.
-3. Visit [your local dashboard](http://127.0.0.1:8793/home/). Enter a home name and optionally a location label. The label is for display only. Set your computer's time zone for local charts and clocks. Select **Connect hardware**. For Home Assistant, skip to the next section.
+3. Visit [your local dashboard](http://127.0.0.1:8793/home/). Enter a home name and optionally select a town for weather. Set your computer's time zone for local charts and clocks. Select **Connect hardware**. For Home Assistant, skip to the next section.
 4. Pair your hardware in Homey first. This connector targets the local API on Homey Pro (Early 2023 and 2026) and Homey Pro mini. Check the [Homey API key guide](https://support.homey.app/hc/en-us/articles/8178797067292-Create-and-use-API-Keys-on-Homey-Pro) for model and firmware requirements. A cloud-only account or a Bridge alone cannot provide the local endpoint used here.
 5. On the same network, open the [Homey Web App](https://my.homey.app/) and go to **Settings → API Keys → New API Key**. Use a dedicated key with read access to Devices only. Decline any browser prompt to save it.
 6. In RAVEN, open **Devices**. Enter the hub’s private IPv4 address and API key. Choose **Connect Homey Pro**. RAVEN only requests the device list over verified HTTPS. It never issues commands to equipment.
@@ -92,4 +110,4 @@ If the hub is unreachable, check its current IP, the local network, firmware, ce
 
 ## Source and attribution
 
-The included code runs without a build step. Run `node --test test/core.cjs test/connector.cjs test/insights.cjs` to check the data model, command parser, energy calculations and local connector. The reading model in `home/model.js` is from [PRMGR Observatory Starter](https://github.com/prmgr-org/prmgr-observatory-starter). Its MIT license is included in `home/LICENSE`. RAVEN OS is an independent project.
+The included code runs without a build step. Run `node --test test/core.cjs test/connector.cjs test/insights.cjs test/flow.cjs test/weather.cjs test/autolink.cjs` to check the data model, command parser, energy calculations and local connector. The reading model in `home/model.js` is from [PRMGR Observatory Starter](https://github.com/prmgr-org/prmgr-observatory-starter). Its MIT license is included in `home/LICENSE`. RAVEN OS is an independent project.

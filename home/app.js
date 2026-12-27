@@ -38,17 +38,22 @@ function header(){
   $('#head').innerHTML=`
     ${btn('menu','menu','Open menu','smallOnly iconBtn',24)}
     <div class="pageTitle"><h1>${page==='overview'?esc(state.name):pages[page]}</h1>
-    <div class="location">${icon('pin',15)}${esc(page==='overview'?state.location||'Local dashboard':state.name)}</div></div>
+    ${page==='overview'?action('weather-location',icon('pin',15)+'<span>'+esc(state.location||'Set weather location')+'</span>'+icon('down',13),'location wxShortcut','aria-label="Choose weather location"'):'<div class="location">'+icon('pin',15)+esc(state.name)+'</div>'}</div>
     <div class="hRight">
       ${state.household?hmBadge():action('hm:setup',badge(imported?'Imported · Set up':'Demo · Set up','demo'),'dataBtn')}
-      <div class="weather" title="Outdoor reading">${icon('weather',25)} ${temp}</div>
+      ${RavenWeather.header(`<div class="weather" title="Outdoor reading">${icon('weather',25)} ${temp}</div>`)}
       <div class="clock"><b>${stamp(Date.now())}</b><small>${dateFmt.format(Date.now())}</small></div>
       ${state.household?btn('nav:devices','devices','Connected devices'):btn('alerts','bell','Notifications','bell iconBtn'+(state.log.some(l=>l.at>state.read)?' unread':''),21)}
     </div>`;
+  RavenWeather.sync();
   document.title='RAVEN OS · '+pages[page];
 }
 const views={residence:'Aerial view',satellite:'Satellite view'};
 const defaultPositions={residence:[[50,26],[28,49],[52,60],[81,49]],satellite:[[50,45],[36,34],[49,66],[74,58]]};
+function mapPoints(){
+  return state.household?RavenFlow.points(state.view,state.positions[state.view]):
+    (state.positions[state.view]||defaultPositions[state.view]).map(p=>[...p]);
+}
 function pins(){
   const v=nowValues();
   const list=state.household?hmPins(v):[
@@ -57,21 +62,24 @@ function pins(){
     ['security',state.locked?'lock':'unlock',state.locked?'Locked':'Unlocked','Front door'],
     ['garage','garage',state.gate?'Open':'Closed','Garage door']
   ];
+  const points=mapPoints();
+  if(state.household&&editing)list.push(['energy','energy','Junction','Distribution point']);
   return list.map(([p,ic,label,title],i)=>{
-    const [x,y]=(state.positions[state.view]||defaultPositions[state.view])[i];
-    return action(editing?'select:'+i:'nav:'+p,`<span class="pinDot"></span><span class="pinLabel">${icon(ic,17)}<span>${label}</span></span>`,'pin pin'+i+(editing&&selected===i?' sel':'')+(y<23?' below':y>73?' above':''),`aria-label="${title} · ${label}" title="${title}" style="left:${x}%;top:${y}%"`);
+    const [x,y]=points[i];
+    if(editing&&state.household)label=RavenFlow.labels[i];
+    return action(editing?'select:'+i:'nav:'+p,`<span class="pinDot"></span><span class="pinLabel">${icon(ic,17)}<span>${label}</span></span>`,'pin pin'+i+(state.household&&i===1&&v.gridNet<0?' export':'')+(editing&&selected===i?' sel':'')+(y<23?' below':y>73?' above':''),`aria-label="${title} · ${label}" title="${title}" style="left:${x}%;top:${y}%"`);
   }).join('');
 }
 function mapHtml(){
   const src=images[state.view]||'assets/'+state.view+'.png';
   return `<section id="map" aria-label="Property" class="map ${wide?'wide':''} ${editing?'editing':''}">
     <div class="plane"><img src="${src}" draggable="false" alt="${images[state.view]?'Custom':'Illustrative'} ${views[state.view].toLowerCase()} of the property">
-    ${(state.markers||editing)?pins():''}</div>
+    ${RavenFlow.layer()}${(state.markers||editing)?pins():''}</div>
     <div class="mapTop">${action('layers',icon('layers',17)+views[state.view]+icon('down',15),'glass viewBtn','aria-expanded="false"')}${btn('wide',wide?'shrink':'expand',wide?'Exit full view':'Expand property','iconBtn glass')}</div>
     <div class="layers" hidden>${Object.keys(views).map(k=>action('view:'+k,views[k]+(k===state.view?icon('check',16):''))).join('')}
     ${action('markers',state.markers?'Hide markers':'Show markers')}${action('edit','Position markers')}${action('upload:'+state.view,'Use a photo')}</div>
-    ${editing?`<div class="editBar"><span>Select a marker, then tap its location.</span>${action('edit-reset','Reset','link')}${action('edit-done','Done','primary')}</div>`:
-    `<div class="mapBottom"><div class="zoom glass">${btn('in','plus','Zoom in')}${btn('out','minus','Zoom out')}</div>${btn('center','target','Reset view','iconBtn glass')}<span class="mapInfo">${images[state.view]?'Local photo':'Sample property'}</span></div>`}
+    ${editing?`<div class="editBar"><span>Select a marker, then tap its location.</span>${state.household?'<select id="pinChoice" aria-label="Marker to move">'+RavenFlow.labels.map((label,i)=>'<option value="'+i+'" '+(selected===i?'selected':'')+'>'+label+'</option>').join('')+'</select>':''}${action('edit-reset','Reset','link')}${action('edit-done','Done','primary')}</div>`:
+    `<div class="mapBottom"><div class="zoom glass">${btn('in','plus','Zoom in')}${btn('out','minus','Zoom out')}</div>${btn('center','target','Reset view','iconBtn glass')}${RavenFlow.button()}<span class="mapInfo">${images[state.view]?'Local photo':'Sample property'}</span></div>`}
   </section>`;
 }
 function position(){
@@ -152,7 +160,7 @@ function overview(){
 function detailRow(name,value){
   return '<div class="detail"><span>'+name+'</span><b>'+value+'</b></div>';
 }
-const dataActions=()=>'<div class="buttons">'+action('import','Import JSON','primary')+(state.household&&!imported&&!hmHasData()?'':action('export','Export JSON','secondary'))+(imported?action('demo',state.household?'Close import':'Use demo','secondary'):'')+'</div>';
+const dataActions=()=>'<div class="buttons">'+action('import','Import JSON','primary')+(hmAppleActive()||state.household&&!imported&&!hmHasData()?'':action('export','Export JSON','secondary'))+(imported?action('demo',state.household?'Close import':'Use demo','secondary'):'')+'</div>';
 function sourceInfo(){
   if(state.household&&!imported)return hmSource();
   const data=readings();
@@ -211,10 +219,10 @@ function activity(){
 function settings(){
   return `<div class="stack">
     ${hmSettings()}
-    ${panel(heading('Property views')+'<p>Use your own JPG, PNG or WebP image up to 12 MB. Photos stay in this browser. You can position the four markers independently on each view.</p><div class="columns">'+Object.entries(views).map(([k,v])=>`<div class="photoCard"><img src="${images[k]||'assets/'+k+'.png'}" alt="${v}"><h3>${v} · ${images[k]?'Local photo':'Sample'}</h3><div class="buttons">${action('upload:'+k,'Choose photo','secondary')}${action('position:'+k,'Position markers','link')}${images[k]?action('restore:'+k,'Use sample','link'):''}</div></div>`).join('')+'</div>')}
-    <div class="columns">${panel(heading('Residence')+`<form id="profile"><label>Display name<input maxlength="48" name="name" required value="${esc(state.name)}"></label><label>Location label<input maxlength="64" name="location" placeholder="Optional" value="${esc(state.location)}"></label><button class="primary">Save changes</button></form>`)}
+    ${panel(heading('Property views')+'<p>Use your own JPG, PNG or WebP image up to 12 MB. Photos stay in this browser. Place the markers independently in each photo. In a connected household, the junction anchors the power lines.</p><div class="columns">'+Object.entries(views).map(([k,v])=>`<div class="photoCard"><img src="${images[k]||'assets/'+k+'.png'}" alt="${v}"><h3>${v} · ${images[k]?'Local photo':'Sample'}</h3><div class="buttons">${action('upload:'+k,'Choose photo','secondary')}${action('position:'+k,'Position markers','link')}${images[k]?action('restore:'+k,'Use sample','link'):''}</div></div>`).join('')+'</div>')}
+    <div class="columns">${panel(heading('Residence')+`<form id="profile"><label>Display name<input maxlength="48" name="name" required value="${esc(state.name)}"></label>${RavenWeather.field(state.location,state.weatherLocation)}<button class="primary">Save changes</button></form>`)}
     ${panel(heading('Data source',action('data','Format guide','link'))+sourceInfo()+dataActions()+'<p>Imports last until you refresh or close the import. Hardware control is disabled.</p>')}</div>
-    ${panel(heading('RAVEN OS',badge('v0.4'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
+    ${panel(heading('RAVEN OS',badge('v0.6'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
   </div>`;
 }
 const screens={overview,energy,security,climate,garage,automations,activity,devices:hmDevices,settings};
@@ -264,7 +272,7 @@ const hardwareOptions={
   homey:['Homey Pro','Local API key','devices'],
   assistant:['Home Assistant','Local access token','overview'],
   matter:['Matter','Wi-Fi or Thread','layers'],
-  apple:['Apple Home','Matter or HomeKit','overview'],
+  apple:['Apple Home',hmDirectApple?'Direct via HomeKit':'Matter or HomeKit','overview'],
   google:['Google Home','Matter or Nest','grid'],
   alexa:['Amazon Alexa','Matter or Alexa devices','audio']
 };
@@ -275,7 +283,7 @@ const hardwareGuides={
   },
   apple:{
     text:'For a Matter accessory, open the Home Assistant companion app and choose Settings → Connectivity → Matter → Add device. Choose the option for an existing device, select Apple Home and follow the prompts. You can also use a temporary sharing code from Apple Home with a compatible hub.',
-    extra:'A HomeKit-only accessory needs a compatible integration. Check the HomeKit Device guide before changing an existing pairing.',
+    extra:'Direct HomeKit access requires the native RAVEN iOS build. In this version, check the HomeKit Device guide before changing an existing pairing.',
     links:[['Share a Matter device','https://www.home-assistant.io/integrations/matter/#sharing-a-device-from-another-platform-with-home-assistant'],['HomeKit Device guide','https://www.home-assistant.io/integrations/homekit_controller/']]
   },
   google:{
@@ -291,7 +299,7 @@ const hardwareGuides={
 };
 function hardwareSetup(route){
   document.body.classList.remove('menu');
-  if(route==='homey'||route==='assistant'){
+  if(Object.hasOwn(hmProviders,route)){
     if(!hmHosted){
       showModal('hardware',hardwareOptions[route][0],action('hardware','All connection options','link')+
         hmLocalSteps(route)+(!hmActive()?action('hardware-sample','Try sample meters','primary'):''));
@@ -304,7 +312,7 @@ function hardwareSetup(route){
     return showModal('hardware','Set up your home',`<p>Save a local household profile, then connect ${hardwareOptions[route][0]}. You can edit these labels later in Settings.</p>
       <form class="hmForm" id="hardwareHome" data-provider="${route}">
         <label>Home name<input required maxlength="48" autocomplete="off" name="home" value="${esc(text)}"></label>
-        <label>Location label (optional)<input maxlength="64" autocomplete="off" name="place" value="${esc(place)}"></label>
+        ${RavenWeather.field(place,welcome?RavenWeather.selection(welcome):null)}
         <button class="primary">Continue to ${hardwareOptions[route][0]}${icon('next',16)}</button>
       </form>`);
   }
@@ -322,13 +330,15 @@ function hardwareSetup(route){
       <p>${help.text}</p>${help.extra?'<p>'+help.extra+'</p>':''}
       <div class="hwLinks">${links}</div>
       <h3>2. Sync with RAVEN</h3>
-      ${hmActive()&&!hm.sample?'<p>'+hmName()+' is connected. RAVEN checks for new devices and matches meters automatically every 30 seconds.</p>'+action('hardware-refresh','Sync from '+hmName(),'primary hwRefresh'):
+      ${hmAppleActive()?'<p>You are connected to Apple Home. Disconnect in Devices before switching to a hub.</p>'+action('nav:devices','Manage devices','primary'):
+        hmActive()&&!hm.sample?'<p>'+hmName()+' is connected. RAVEN checks for new devices and matches meters automatically every 30 seconds.</p>'+action('hardware-refresh','Sync from '+hmName(),'primary hwRefresh'):
         '<p>Choose the hub that lists your accessory. One connection brings in all compatible readings and matches meters to the dashboard.</p>'+hubs}
       <small class="hwNote">Keep pairing codes in the hub app. RAVEN reads compatible device states through one hub at a time.</small>`);
   }else{
-    showModal('hardware','Connect hardware',`<p>Connect once per session. RAVEN reads your hub’s compatible devices, matches meters and checks for additions every 30 seconds.</p>
+    showModal('hardware','Connect hardware',`<p>Choose one connection per session. RAVEN checks for devices and readings every 30 seconds while open.</p>
+      ${hmDirectApple?'<h3>Connect directly</h3><div class="hwTiles hmAppleTile">'+tile('apple')+'</div>':''}
       <h3>Connect a hub</h3>${hubs}
-      <h3>Pair through a hub</h3><div class="hwTiles">${['matter','apple','google','alexa'].map(tile).join('')}</div>
+      <h3>Pair through a hub</h3><div class="hwTiles">${['matter','apple','google','alexa'].filter(k=>k!=='apple'||!hmDirectApple).map(tile).join('')}</div>
       ${!hmActive()?'<div class="buttons">'+action('hardware-sample','Try sample meters','secondary')+hmDownload()+'</div>':''}
       <small class="hwNote">${icon('lock',16)}<span>Read-only access. RAVEN doesn’t ask for your Apple, Google or Amazon password. Screens, scenes and account settings stay in their original apps.</span></small>`);
   }
@@ -410,7 +420,7 @@ async function handle(id){
       if(!state.household){
         const welcome=$('#hmWelcome');
         state={...state,name:welcome?.elements.home.value.trim()||'My home',
-          location:welcome?.elements.place.value.trim()||'',household:true,started:true,bindings:{},log:[],routines:[]};
+          weatherLocation:welcome?RavenWeather.selection(welcome):null,location:welcome?.elements.place.value.trim()||'',household:true,started:true,bindings:{},log:[],routines:[]};
       }
       return hmLoadPreview();
     }
@@ -436,6 +446,17 @@ async function handle(id){
     case 'run':return runScene(state.routines.find(r=>r.id===Number(arg)).scene);
     case 'enable':{const r=state.routines.find(r=>r.id===Number(arg));r.on=!r.on;persist();render();return}
     case 'remove':state.routines=state.routines.filter(r=>r.id!==Number(arg));persist();render();return toast('Routine removed');
+    case 'weather-location':{
+      showModal('wxDialog','Choose weather location','<form id="weatherLocation" class="hmForm">'+
+        RavenWeather.field(state.location,state.weatherLocation)+'<div class="buttons"><button class="primary">Save location</button>'+
+        (state.weatherLocation?action('weather-clear','Remove weather','link'):'')+'</div></form>');
+      const input=$('#weatherLocation [name="place"]');
+      input.focus();input.select();return;
+    }
+    case 'weather-clear':state.weatherLocation=null;state.location='';persist();closeModal();return header();
+    case 'flow':return RavenFlow.details();
+    case 'flow-toggle':state.flow=state.flow===false;closeModal();persist();return renderMap();
+    case 'flow-edit':closeModal();state.flow=true;return handle('edit');
     case 'layers':$('.layers').hidden=!$('.layers').hidden;$('.viewBtn').setAttribute('aria-expanded',!$('.layers').hidden);return;
     case 'view':state.view=arg;editing=false;persist();resetZoom();return renderMap();
     case 'markers':state.markers=!state.markers;editing=false;persist();return renderMap();
@@ -470,7 +491,7 @@ document.addEventListener('click',e=>{
   if(hit){e.preventDefault();handle(hit.dataset.action).catch(problem);return}
   if(editing&&e.target.closest('.plane')){
     const box=$('.plane').getBoundingClientRect();
-    const arr=state.positions[state.view]??=defaultPositions[state.view].map(x=>[...x]);
+    const arr=state.positions[state.view]=mapPoints();
     arr[selected]=[clamp((e.clientX-box.x)/box.width*100,2,98),clamp((e.clientY-box.y)/box.height*100,3,97)];
     persist();renderMap();return;
   }
@@ -503,6 +524,14 @@ document.addEventListener('keydown',e=>{
     if(wide)return handle('wide');
     return handle('menu-close');
   }
+  if(editing&&e.target.closest('.plane .pin')&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
+    e.preventDefault();
+    selected=Number(e.target.closest('.pin').dataset.action.split(':')[1]);
+    const arr=state.positions[state.view]=mapPoints(),p=arr[selected];
+    p[0]=clamp(p[0]+(e.key==='ArrowRight')-(e.key==='ArrowLeft'),2,98);
+    p[1]=clamp(p[1]+(e.key==='ArrowDown')-(e.key==='ArrowUp'),3,97);
+    persist();renderMap();$('.pin'+selected)?.focus();return;
+  }
   if(state.started&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();ask()}
   const g=e.target.closest('.graph');
   if(g&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();inspectGraph(g,1,e.key==='ArrowLeft'?-1:1)}
@@ -516,14 +545,20 @@ document.addEventListener('submit',e=>{
     const name=f.get('home').trim();
     if(!name)return toast('Enter a home name');
     const provider=e.target.dataset.provider;
-    state={...defaults,name,location:f.get('place').trim(),started:true,household:true,log:[],routines:[],positions:{},bindings:{}};
+    state={...defaults,name,location:f.get('place').trim(),weatherLocation:RavenWeather.selection(e.target),started:true,household:true,log:[],routines:[],positions:{},bindings:{}};
     if(!persist())toast('Storage unavailable. Changes apply to this tab only.');
     imported=null;closeModal();return hmChooseProvider(provider);
   }
   if(e.target.id==='command')return respond($('#query').value);
+  if(e.target.id==='weatherLocation'){
+    const place=RavenWeather.selection(e.target);
+    if(!place)return toast('Choose a search result or use your current location.');
+    state.weatherLocation=place;state.location=place.name;
+    const saved=persist();closeModal();header();return toast(saved?'Weather location saved':'Location applies to this tab only');
+  }
   if(e.target.id==='profile'){
     if(!f.get('name').trim())return toast('Enter a name');
-    state.name=f.get('name').trim();state.location=f.get('location').trim();
+    state.name=f.get('name').trim();state.location=f.get('place').trim();state.weatherLocation=RavenWeather.selection(e.target);
     toast(persist()?'Residence saved':'Changes apply to this tab only');render();
   }
   if(e.target.id==='schedule'){
@@ -535,6 +570,7 @@ document.addEventListener('submit',e=>{
 });
 document.addEventListener('change',async e=>{
   const el=e.target;
+  if(el.id==='pinChoice'){selected=Number(el.value);renderMap();$('#pinChoice')?.focus();return}
   if(el.id==='range'){range=Number(el.value);render();return}
   if(el.id==='filter'){logFilter=el.value;render();return}
   if(!['json','photo'].includes(el.id)||!el.files.length)return;
@@ -559,6 +595,8 @@ window.addEventListener('resize',position);
 window.addEventListener('popstate',()=>{const p=location.hash.slice(1);navigate(Object.hasOwn(screens,p)?p:'overview')});
 function tick(){
   if(!state.started)return;
+  const flow=$('.flowLayer[data-source="Live"]');
+  if(flow&&!editing&&RavenFlow.status()!=='Live')renderMap();
   const time=stamp(Date.now());
   if(state.household){if($('.clock b').textContent!==time)header();return}
   if($('.clock b').textContent!==time){
@@ -572,6 +610,7 @@ if(Object.hasOwn(screens,location.hash.slice(1)))page=location.hash.slice(1);
 if(state.started)startDemoLog();
 render();
 hmStart();
+RavenWeather.start();
 if(hmHosted&&/^#connect-(homey|assistant)$/.test(location.hash)){
   const provider=location.hash.slice(9);
   history.replaceState(null,'',location.pathname);

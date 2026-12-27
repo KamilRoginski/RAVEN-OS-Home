@@ -1,9 +1,9 @@
 'use strict';
 // The web preview can run offline. No API responses, downloads or profiles enter this cache.
 const prefix='raven-home-'+self.registration.scope+'-';
-const cacheName=prefix+'0.5.0';
+const cacheName=prefix+'0.6.0';
 const files=['index.html','style.css','homey.css','insights.css','model.js','commands.js','icons.js',
-  'data.js','autolink.js','homey-ui.js','insights.js','app.js','assets/raven.svg','assets/icon-192.png',
+  'data.js','autolink.js','homey-ui.js','insights.js','flow.js','flow.css','weather.js','weather.css','app.js','assets/raven.svg','assets/icon-192.png',
   'assets/icon-512.png','assets/residence.png','assets/satellite.png','manifest.webmanifest'];
 const paths=new Set(files.map(f=>new URL(f,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{

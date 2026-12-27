@@ -1,0 +1,50 @@
+/* Keep suggestions in the form so they can be scrolled with the keyboard open. */
+.wxShortcut{justify-content:flex-start;max-width:100%;text-align:left;min-height:26px}
+.wxShortcut span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wxShortcut:hover,.wxShortcut .icon:last-child{color:var(--accent)}
+.wxDialog .hmForm input{min-height:46px}
+@media(max-width:590px){.location.wxShortcut .icon:last-child{display:block;flex-shrink:0}}
+.wxField{min-width:0}
+.wxTitle{display:flex;align-items:center;justify-content:space-between;gap:4px 10px;flex-wrap:wrap}
+.wxTitle .link,#profile .wxTitle .link,.hmForm .wxTitle .link{min-height:36px;font-size:.81rem;gap:5px}
+.wxField input[type=search]{display:block;margin:0;width:100%;padding-right:10px;-webkit-appearance:none;appearance:none}
+.wxHelp,.wxStatus{margin-top:7px;line-height:1.55;font-size:.77rem;overflow-wrap:anywhere}
+.wxHelp a{color:inherit;text-underline-offset:2px}
+.wxHelp a:hover{color:var(--accent)}
+.wxStatus{color:var(--accent);font-variant-numeric:tabular-nums}
+.wxStatus:empty{display:none}
+.wxList{margin-top:6px;max-height:min(30dvh,221px);overflow-y:auto;overscroll-behavior:contain;border-radius:10px;background:#0b141f;border:1px solid #2f455a}
+.wxList [role=option]{display:flex;align-items:center;gap:11px;padding:9px 13px;min-height:48px;cursor:pointer;overflow-wrap:anywhere}
+.wxList [role=option]+[role=option]{border-top:1px solid var(--border)}
+.wxList [role=option]:hover,.wxList [aria-selected=true]{background:#143543}
+.wxList [aria-selected=true]{box-shadow:inset 3px 0 var(--accent)}
+.wxList .icon,.wxPlace .icon{color:var(--accent)}
+.wxList b{font-size:.92rem;font-weight:550}
+.wxList small{margin-top:1px;font-size:.79rem;color:#adc2d7}
+.hRight .weather.wxSummary{display:flex;text-align:left;white-space:nowrap;min-height:44px;gap:9px;border-radius:8px}
+.wxSummary:hover b,.hRight .wxSummary .icon{color:var(--accent)}
+.wxSummary b{font-size:1.1rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.wxSummary small{max-width:15ch;overflow:hidden;text-overflow:ellipsis;font-size:.78rem}
+.wxPlace,.wxNow{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.wxPlace{color:#c6d6e8;font-size:.93rem}
+.wxNow{margin:18px 0 6px;gap:14px;flex-wrap:wrap}
+.wxNow .icon{color:var(--accent)}
+.wxNow strong{font-size:2.55rem;font-weight:530;letter-spacing:-.05em}
+.wxNow span{color:#c8d6e8}
+.wxDialog p{font-size:.88rem}
+.wxDialog .buttons{margin-top:20px}
+@media(max-width:950px){
+  .wxField input[type=search]{font-size:16px}
+  .hRight .weather.wxSummary{gap:5px}
+  .wxSummary small{display:none}
+  .wxSummary b{font-size:.95rem}
+}
+@media(max-width:590px){
+  #head:has(.wxSummary) .hRight{flex-basis:100%;justify-content:flex-end}
+  #head:has(.wxSummary) .hRight .dataBtn{margin-right:auto;max-width:48%}
+  .hRight .weather.wxSummary{gap:7px}
+  .wxSummary small{display:block;max-width:13ch;font-size:.72rem}
+  .wxSummary b{font-size:.94rem}
+  .wxTitle .link,#profile .wxTitle .link,.hmForm .wxTitle .link{min-height:42px}
+}
+@media(max-width:370px){.wxSummary small{display:none}}
