@@ -880,6 +880,7 @@ async function hmHandle(arg){
         if(images[k])URL.revokeObjectURL(images[k]);
         delete images[k];
       }
+      globalThis.RavenSuite?.clean();
       localStorage.removeItem(profileStore);
       history.replaceState(null,'',location.href.split('#')[0]);location.reload();return;
   }

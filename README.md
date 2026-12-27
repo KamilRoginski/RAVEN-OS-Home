@@ -1,4 +1,6 @@
-# RAVEN OS Home 0.8
+# RAVEN OS Home 0.9
+
+In **Settings → Make it yours**, switch between homes or add a new home. Switching disconnects your hub in this tab. The homes are separate local profiles. They do not authenticate people on a shared device. Choose **Arrange overview** to drag or move the cards with arrow buttons, hide cards or give them a full row.
 
 ## Connect a home
 
