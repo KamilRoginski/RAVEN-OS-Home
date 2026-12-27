@@ -1,4 +1,6 @@
-# RAVEN OS Home 0.9
+# RAVEN OS Home 1.0 preview
+
+**Backup and restore** in Settings makes an encrypted .raven file. Keep its passphrase separately. Restore previews the home name and opens a new profile, leaving other homes unchanged. Reconnect hardware and confirm device assignments afterward. App storage is local to this browser and browser profile. Clearing it can remove your homes. The public website can cache its interface for offline use. Browser backups work on HTTPS or localhost.
 
 In **Settings → Make it yours**, switch between homes or add a new home. Switching disconnects your hub in this tab. The homes are separate local profiles. They do not authenticate people on a shared device. Choose **Arrange overview** to drag or move the cards with arrow buttons, hide cards or give them a full row.
 
