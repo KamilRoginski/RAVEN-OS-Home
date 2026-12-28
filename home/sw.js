@@ -1,7 +1,7 @@
 'use strict';
 // The web preview can run offline. No API responses, downloads or profiles enter this cache.
 const prefix='raven-home-'+self.registration.scope+'-';
-const cacheName=prefix+'1.2.0';
+const cacheName=prefix+'1.2.1';
 const files=['index.html','style.css','homey.css','insights.css','model.js','commands.js','icons.js',
   'data.js','autolink.js','homey-ui.js','insights.js','flow.js','flow.css','weather.js','weather.css','family.js','capture.js','capture.css','planner.js','advisor.js','planner.css','vault.js','suite.js','suite.css','updates.js','app.js','assets/raven.svg','assets/icon-192.png',
   'assets/icon-512.png','assets/residence.png','assets/satellite.png','manifest.webmanifest'];
@@ -86,12 +86,18 @@ self.addEventListener('message',event=>{
   if(!port||![scope,shellURL].includes(source))return;
   const {type,expected}=event.data||{};
   if(!['raven:status','raven:restore','raven:apply'].includes(type))return;
-  event.waitUntil(serialize(async()=>{
-    if(type==='raven:apply'){
+  // Activation also takes the version lock. Never hold it while waiting for
+  // a browser that finishes activation before resolving skipWaiting.
+  if(type==='raven:apply'){
+    event.waitUntil((async()=>{
       const candidate=await read('pending');
       if(!candidate?.name.startsWith(cacheName+'-')||!await complete(candidate))throw Error('Incomplete update.');
       await self.skipWaiting();
-    }
+      port.postMessage({ok:true});
+    })().catch(()=>port.postMessage({ok:false})));
+    return;
+  }
+  event.waitUntil(serialize(async()=>{
     if(type==='raven:restore')await switchVersion(expected);
     port.postMessage({ok:true,...await status()});
   }).catch(()=>port.postMessage({ok:false})));

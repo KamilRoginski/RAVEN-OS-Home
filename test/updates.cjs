@@ -88,6 +88,17 @@ test('A complete update waits for activation, restores the prior release, and re
   assert.equal((await resumed.send('restore',current.expected)).ok,false);
   assert.equal(await (await resumed.request('app.js')).text(),'1.1.0');
 });
+test('An apply request permits activation to finish before skipWaiting resolves',{timeout:3000},async()=>{
+  const caches=storage(),first=worker(caches,'1.1.0');
+  await first.lifecycle('install');await first.lifecycle('activate');
+  const next=worker(caches,'1.2.0');
+  await next.lifecycle('install');
+  next.self.skipWaiting=()=>next.lifecycle('activate');
+  assert.equal((await next.send('apply')).ok,true);
+  const current=await next.send('status');
+  assert.equal(current.version,'1.2.0');
+  assert.equal(current.backup,'1.1.0');
+});
 test('API, authorization, private and query requests bypass storage and cannot issue a restore',async()=>{
   const w=worker(storage(),'1.0.0');
   await w.lifecycle('install');await w.lifecycle('activate');
@@ -96,6 +107,13 @@ test('API, authorization, private and query requests bypass storage and cannot i
   for(const header of ['Authorization','X-Raven-Session','Range'])assert.equal(w.request('app.js',{headers:{[header]:'anything'}}),undefined);
   assert.equal(w.request('app.js',{method:'POST'}),undefined);
   assert.equal(await w.send('restore','test',scope+'personal.html'),undefined);
+});
+test('Loading Settings directly mounts the update tools after registration',()=>{
+  const slot={tagName:'TEMPLATE'},document={getElementById:id=>id==='rvUpdateSlot'?slot:null,addEventListener(){}};
+  const env=vm.createContext({document,heading:String,panel:String,esc:String,navigator:{serviceWorker:{addEventListener(){}}}});
+  vm.runInContext(fs.readFileSync(require.resolve('../home/updates.js'),'utf8'),env);
+  env.RavenUpdates.start({addEventListener(){}});
+  assert.match(slot.outerHTML,/Check for updates/);
 });
 test('Settings requires a second click before rollback. Cancel and status checks never reload',async()=>{
   const calls=[],view={},events={};
