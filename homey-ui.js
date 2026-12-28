@@ -118,15 +118,16 @@ function hmWelcome(){
     <div class="hmIntro">
       <div class="hmKicker">${icon('overview',17)} Household setup</div>
       <h1>Make RAVEN <br>your own.</h1>
-      <p>${hmDirectApple?'Connect Apple Home directly, choose a local hub or explore a sample home.':'Connect Homey Pro or Home Assistant, or explore a sample home.'} You can add your own aerial photos anytime.</p>
+      <p>Start with a front photo of your house. Add the other sides or a video to build your own 3D view.</p>
       <form id="hmWelcome" class="hmForm">
         <label>Home name<input name="home" required maxlength="48" placeholder="My home" autocomplete="off"></label>
-        ${RavenWeather.field('',null)}
-        <button class="primary">Set up my home ${icon('next',18)}</button>
+        ${action('suite:design',icon('layers',17)+'Design from photos','primary')}
+        <details class="rsLocation"><summary>Weather location <span>Optional</span></summary>${RavenWeather.field('',null)}</details>
+        <button class="secondary">Set up my home ${icon('next',18)}</button>
         ${hardwareButton()}
         ${action('hm:demo','Explore the demo','secondary')}
       </form>
-      <div class="rsWelcomeTools">${action('suite:backup','Restore a backup','link')}${RavenSuite.homes().length?action('suite:homes','Open a saved home','link'):''}</div>
+      <div class="rsWelcomeTools">${action('suite:backup','Restore a backup','link')}${action('suite:guest','Open a family view','link')}${RavenSuite.homes().length?action('suite:homes','Open a saved home','link'):''}</div>
       <small class="hmPrivacy">${icon('lock',15)}<span>Your profile, photos and meter choices stay in this browser.</span></small>
     </div>
   </div>`;
@@ -860,8 +861,7 @@ async function hmHandle(arg){
     }
     case 'setup':
       if(state.household)return navigate('devices');
-      closeModal();wide=false;editing=false;imported=null;state.started=false;
-      document.body.classList.remove('full','menu');render();scrollTo(0,0);return;
+      return RavenSuite.switchHome(RavenSuite.makeId());
     case 'demo':
       if(state.household)return;
       state.started=true;state.name='Demo house';state.weatherLocation=RavenWeather.selection($('#hmWelcome'));state.location=state.weatherLocation?.name||'Simulated home';startDemoLog();persist();navigate('overview');return;

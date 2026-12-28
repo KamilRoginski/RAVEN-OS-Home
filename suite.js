@@ -26,6 +26,10 @@ globalThis.RavenSuite=(()=>{
     location.replace(new URL('index.html',location.href).href);
   }
   function button(id,text,cls='secondary',attr=''){return action('suite:'+id,text,cls,attr)}
+  function fromDemo(){
+    showModal('suiteDialog','Connect your own home','<p>Set up a separate home for your hardware. Your demo, photos and any designs stay in the current profile.</p><div class="buttons">'+
+      button('new','Set up my home','primary')+button('close','Stay in demo','link')+'</div>');
+  }
   function picker(){
     const list=homes();
     showModal('suiteDialog','Your homes','<p>Each home has separate settings, photos and meter choices. Switching ends this tab’s hardware session. Anyone using this browser profile can open these homes.</p>'+
@@ -107,7 +111,8 @@ globalThis.RavenSuite=(()=>{
     return panel(heading('Make it yours',badge('Local'))+'<div class="rsTools">'+
       details('Your homes','Switch profiles or set up another address','homes','overview')+
       details('Arrange overview','Move, expand or hide dashboard cards','layout','layers')+
-      (globalThis.RavenCapture?details('Design your house','Start from video or measurements','design','garage'):'')+
+      (globalThis.RavenCapture?details('Design your house','Use your own photos or video','design','garage'):'')+
+      details('Family and guest views','Choose readings for a private copy','family','devices')+
       (globalThis.RavenVault?details('Backup and restore','Move a home with a passphrase','backup','lock'):'')+
       (globalThis.RavenPlanner?details('Energy planner','Solar outlook, fuel and maintenance','plan','sun'):'')+
       '</div>');
@@ -123,9 +128,11 @@ globalThis.RavenSuite=(()=>{
     if(arg==='layout')return layout();
     if(arg==='close')return closeModal();
     if(arg==='plan')return RavenPlanner.open();
+    if(arg==='family')return RavenFamily.open();
+    if(arg==='guest')return RavenFamily.read();
     if(arg==='backup')return RavenVault.open();
     if(arg==='design')return RavenCapture.open();
   }
-  return {key,store,homes,makeId,validId,switchHome,apply,clean,cleanLayout,settings,handle:handleSuite};
+  return {key,store,homes,makeId,validId,switchHome,fromDemo,apply,clean,cleanLayout,settings,handle:handleSuite};
 })();
 
