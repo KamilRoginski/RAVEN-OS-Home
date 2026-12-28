@@ -84,6 +84,9 @@ globalThis.RavenUpdates=(()=>{
   function start(registration){
     if(!registration||reg||globalThis.RavenNative||globalThis.RavenHome)return;
     reg=registration;
+    // A direct link to Settings can render before worker registration resolves.
+    const slot=document.getElementById('rvUpdateSlot');
+    if(slot?.tagName==='TEMPLATE')slot.outerHTML=drawPanel();
     document.addEventListener('click',click);
     reg.addEventListener('updatefound',()=>watch(reg.installing));
     watch(reg.installing);
