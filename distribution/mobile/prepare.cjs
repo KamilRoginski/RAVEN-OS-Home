@@ -20,6 +20,7 @@ function prepare(source,out=path.join(__dirname,'www')){
   ui=ui.slice(0,ui.indexOf('function hmSettings(){'))+`function hmSettings(){
     return hmHouseholdPanel()+panel(heading('App privacy')+
       '<p>Photos and meter assignments stay on this device. RAVEN reads your chosen local hub over HTTPS. Disconnect to clear the session. Keep exported readings private.</p>'+
+      '<p>The house designer uses the photos or video you choose. Recording may use the camera and microphone. Only images from your clip go into the design. If capture is unavailable, choose an existing file.</p>'+
       (hmDirectApple?'<p>Apple Home readings and assignments stay in memory until you disconnect. RAVEN excludes them from exports. Use iOS privacy settings to revoke HomeKit permission.</p>':'')+
       '<p>Weather searches send the place you enter to Open-Meteo. Weather updates use the coordinates of the place you choose. Check network IP asks GeoJS to estimate your city from your public IP. RAVEN does not save that address.</p>');
   }\n`+ui.slice(ui.indexOf('function hmPins('));
@@ -28,6 +29,11 @@ function prepare(source,out=path.join(__dirname,'www')){
   ui=change(ui,'LAN connections require HTTPS. Use 127.0.0.1 for HTTP on this computer.','Use HTTPS on the same local network as your hub.');
   ui=change(ui,"(hmEntities()?' or 127.0.0.1 for this computer.':'.')","'.'");
   const app=change(text('home/app.js'),"case 'export':{","case 'export':{\n      if(hmAppleActive())return toast('Apple Home readings stay on this device.');\n      if(globalThis.RavenNative)return RavenNative.share(readings());");
+  // Native choosers expect MIME types. Request JPEG for the camera only,
+  // keeping all supported still formats for existing photos and batches.
+  let capture=change(text('home/capture.js'),'accept="video/*,.mov,.mp4,.webm,.m4v"','accept="video/*"');
+  capture=change(capture,`accept="'+accept+'" capture="environment"`,`accept="image/jpeg" capture="environment"`);
+  files.set('home/capture.js',Buffer.from(capture));
   files.set('home/index.html',Buffer.from(html));
   files.set('home/homey-ui.js',Buffer.from(ui));
   files.set('home/app.js',Buffer.from(app));

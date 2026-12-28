@@ -39,6 +39,41 @@ test('mobile staging includes only the clean household web client and its native
   for(const {src} of manifest.icons)assert(fs.existsSync(path.join(www,src)),src);
   for(const name of fs.readdirSync(www).filter(s=>s.endsWith('.js')))new vm.Script(read(name));
 });
+test('mobile house designer keeps file selection separate from optional camera capture',t=>{
+  const {read,ui}=load(t);
+  const html=read('index.html'),capture=read('capture.js');
+  assert.match(html,/img-src 'self' blob: data:; media-src blob:;/);
+  assert.match(html,/id="photo" accept="image\/png,image\/webp,image\/jpeg"/);
+  assert.match(capture,/const accept='image\/jpeg,image\/png,image\/webp'/);
+  assert.match(capture,/multiple hidden class="capBatch"/);
+  assert.match(capture,/accept="image\/jpeg" capture="environment" hidden class="capCamera"/);
+  assert.match(capture,/accept="video\/\*" hidden class="capFile"/);
+  assert.match(capture,/accept="video\/\*" capture="environment" hidden class="capRecord"/);
+  assert.match(capture,/v\.muted=true;v\.playsInline=true/);
+  assert.match(capture,/v\.load\(\);URL\.revokeObjectURL\(url\)/);
+  assert.doesNotMatch(capture,/getUserMedia|fetch\(|XMLHttpRequest/);
+  assert.match(ui,/camera and microphone/);
+});
+test('generated mobile metadata restricts capture to system handlers and describes iOS prompts',()=>{
+  const build=fs.readFileSync(path.join(__dirname,'build.cjs'),'utf8');
+  const {change}=require('./prepare.cjs');
+  function apply(file,source){
+    const calls=build.match(/replace\(dir\+'[^']+',[\s\S]*?\);/g).filter(call=>call.startsWith("replace(dir+'"+file+"'"));
+    for(const call of calls)vm.runInNewContext(call,{dir:'',replace:(name,a,b)=>{
+      assert.equal(name,file);
+      source=change(source,a,b);
+    }});
+    return source;
+  }
+  const android=apply('/AndroidManifest.xml','<manifest><application android:allowBackup="true" /></manifest>');
+  assert.match(android,/android:allowBackup="false" android:usesCleartextTraffic="false"/);
+  assert.deepEqual([...android.matchAll(/android\.media\.action\.(\w+)/g)].map(m=>m[1]),['IMAGE_CAPTURE','VIDEO_CAPTURE']);
+  assert.deepEqual([...android.matchAll(/android\.permission\.(\w+)/g)].map(m=>m[1]),['ACCESS_COARSE_LOCATION']);
+  const ios=apply('Info.plist','<dict><key>CFBundleDisplayName</key><string>RAVEN</string></dict>');
+  assert.match(ios,/<key>NSCameraUsageDescription<\/key>\s*<string>[^<]+photo[^<]+video/);
+  assert.match(ios,/<key>NSMicrophoneUsageDescription<\/key>\s*<string>[^<]+audio[^<]+video frames/);
+  assert.doesNotMatch(ios,/NSPhotoLibrary/);
+});
 test('native read filters unrelated states, clears on page hide and rejects session reuse',async t=>{
   const {api,set,release,read}=load(t);
   const key=crypto.randomUUID();

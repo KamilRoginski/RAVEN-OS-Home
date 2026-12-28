@@ -1,6 +1,6 @@
-# RAVEN OS Home 0.7.0 test builds
+# RAVEN OS Home test builds
 
-These builds start with an empty household. Choose **Explore the demo** to try sample meters, or **Connect hardware** to set up a supported hub. The app reads your chosen devices. It does not operate switches or locks on your behalf.
+These builds start with an empty household. Choose **Design from photos** to create your own editable 3D draft. Check the wall labels, crop and dimensions before saving. Photos are processed locally. Choose **Explore the demo** to try sample meters, or **Connect hardware** to set up a supported hub. The app reads your chosen devices. It does not operate switches or locks on your behalf.
 
 ## Find a build
 

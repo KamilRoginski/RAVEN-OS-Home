@@ -33,7 +33,7 @@ globalThis.RavenVault=(()=>{
     if(!label(source?.name))throw Error('This backup has no home name.');
     const s={name:label(source.name).slice(0,48),location:label(source.location),weatherLocation:null,
       started:true,household:true,view:source.view==='satellite'?'satellite':'residence',positions:{},
-      markers:source.markers!==false,flow:source.flow!==false,log:[],bindings:{},routines:[],layouts:{}};
+      design:source.design!==false,markers:source.markers!==false,flow:source.flow!==false,log:[],bindings:{},routines:[],layouts:{}};
     const p=source.weatherLocation;
     if(p&&label(p.name)&&bounded(p.latitude,-90,90)&&bounded(p.longitude,-180,180)){
       s.weatherLocation={name:label(p.name),latitude:+p.latitude.toFixed(2),longitude:+p.longitude.toFixed(2)};
@@ -106,7 +106,7 @@ globalThis.RavenVault=(()=>{
   function open(){
     if(!globalThis.crypto?.subtle)return showModal('suiteDialog','Backup and restore','<p>Open RAVEN on localhost or HTTPS to use encrypted backups.</p>');
     showModal('suiteDialog','Backup and restore',
-      '<p>Move your home name, weather location, layout, markers and energy settings. Photos and saved video designs are optional. Hub keys, device assignments, readings, private built-in models and original videos stay behind.</p>'+
+      '<p>Move your home name, weather location, layout, markers and energy settings. Photos and 3D designs are optional. Hub keys, device assignments, readings, private built-in models and original videos stay behind.</p>'+
       '<form class="hmForm" id="rvSafe"><label>Passphrase · at least 12 characters<input type="password" maxlength="256" minlength="12" required autocomplete="off"></label>'+
       '<small>Keep this passphrase safe. It cannot be recovered. The backup file is encrypted. Active settings stay in normal browser storage.</small>'+
       (state.started?'<label class="rvInclude"><input type="checkbox"> Include saved photos and 3D design</label><button type="button" class="primary" data-save>Download encrypted backup</button>':'')+
@@ -135,7 +135,7 @@ globalThis.RavenVault=(()=>{
       const data=await inspect(await unseal(await file.arrayBuffer(),pass.value));
       if(!form.isConnected)return;
       showModal('suiteDialog','Restore as a new home','<p><b>'+esc(data.profile.name)+'</b> · '+Object.keys(data.photos).length+' photos'+(data.design?' · 3D design':'')+'</p>'+
-        '<p>A new profile will open in this tab. The current home stays unchanged. Connect your equipment again after restoring.'+
+        '<p>A new profile will open in this tab. The current home stays unchanged. Anyone using this browser profile can see the restored home and its photos. Reconnect your equipment after restoring.'+
         (data.profile.weatherLocation?' Weather will use the saved town coordinates.':'')+'</p><div class="buttons">'+
         '<button type="button" class="primary" id="rvRestore">Restore new home</button>'+action('close','Cancel','secondary')+'</div>');
       const restore=$('#rvRestore');

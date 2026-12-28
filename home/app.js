@@ -71,14 +71,29 @@ function pins(){
   }).join('');
 }
 const propertyView=globalThis.RavenProperty;
+// Keep the built-in model as the default until this household explicitly switches.
+if(propertyView && (state.propertyMode==='photo'||(state.propertyMode==='design'&&RavenCapture.has())))propertyView.photos();
+function designChoice(){
+  return (RavenCapture.has()?action('design','My 3D design'+icon('layers',16)):'')+
+    action('suite:design',RavenCapture.has()?'Edit design':'Design from photos');
+}
+function designHtml(){
+  return '<section id="map" aria-label="My 3D design" class="map designMap '+(wide?'wide':'')+'">'+
+    '<div class="designMount"></div><div class="mapTop">'+
+    action('layers',icon('layers',17)+'My 3D design'+icon('down',15),'glass viewBtn','aria-expanded="false"')+
+    '<div class="dsTop">'+action('suite:design','Edit design','glass viewBtn')+
+    btn('wide',wide?'shrink':'expand',wide?'Exit full view':'Expand property','iconBtn glass')+'</div></div>'+
+    '<div class="layers" hidden>'+(propertyView?.choice()||'')+Object.keys(views).map(k=>action('view:'+k,views[k])).join('')+'</div></section>';
+}
 function mapHtml(){
   if(!editing&&propertyView?.active)return propertyView.html();
+  if(!editing&&state.design!==false&&RavenCapture.has())return designHtml();
   const src=images[state.view]||'assets/'+state.view+'.png';
   return `<section id="map" aria-label="Property" class="map ${wide?'wide':''} ${editing?'editing':''}">
     <div class="plane"><img src="${src}" draggable="false" alt="${images[state.view]?'Custom':'Illustrative'} ${views[state.view].toLowerCase()} of the property">
     ${RavenFlow.layer()}${(state.markers||editing)?pins():''}</div>
     <div class="mapTop">${action('layers',icon('layers',17)+views[state.view]+icon('down',15),'glass viewBtn','aria-expanded="false"')}${btn('wide',wide?'shrink':'expand',wide?'Exit full view':'Expand property','iconBtn glass')}</div>
-    <div class="layers" hidden>${propertyView?.choice()||''}${Object.keys(views).map(k=>action('view:'+k,views[k]+(k===state.view?icon('check',16):''))).join('')}
+    <div class="layers" hidden>${propertyView?.choice()||''}${designChoice()}${Object.keys(views).map(k=>action('view:'+k,views[k]+(k===state.view?icon('check',16):''))).join('')}
     ${action('markers',state.markers?'Hide markers':'Show markers')}${action('edit','Position markers')}${action('upload:'+state.view,'Use a photo')}</div>
     ${editing?`<div class="editBar"><span>Select a marker, then tap its location.</span>${state.household?'<select id="pinChoice" aria-label="Marker to move">'+RavenFlow.labels.map((label,i)=>'<option value="'+i+'" '+(selected===i?'selected':'')+'>'+label+'</option>').join('')+'</select>':''}${action('edit-reset','Reset','link')}${action('edit-done','Done','primary')}</div>`:
     `<div class="mapBottom"><div class="zoom glass">${btn('in','plus','Zoom in')}${btn('out','minus','Zoom out')}</div>${btn('center','target','Reset view','iconBtn glass')}${RavenFlow.button()}<span class="mapInfo">${images[state.view]?'Local photo':'Sample property'}</span></div>`}
@@ -109,6 +124,8 @@ function position(){
 function wireMap(){
   RavenSuite.apply();
   propertyView?.mount();
+  const design=$('#map .designMount');
+  if(design)RavenCapture.mount(design);
   const im=$('.plane img');if(!im)return;
   im.onload=position;position();
 }
@@ -230,7 +247,7 @@ function settings(){
     ${panel(heading('Property views')+'<p>Use your own JPG, PNG or WebP image up to 12 MB. Photos stay in this browser. Place the markers independently in each photo. In a connected household, the junction anchors the power lines.</p><div class="columns">'+Object.entries(views).map(([k,v])=>`<div class="photoCard"><img src="${images[k]||'assets/'+k+'.png'}" alt="${v}"><h3>${v} · ${images[k]?'Local photo':'Sample'}</h3><div class="buttons">${action('upload:'+k,'Choose photo','secondary')}${action('position:'+k,'Position markers','link')}${images[k]?action('restore:'+k,'Use sample','link'):''}</div></div>`).join('')+'</div>')}
     <div class="columns">${panel(heading('Residence')+`<form id="profile"><label>Display name<input maxlength="48" name="name" required value="${esc(state.name)}"></label>${RavenWeather.field(state.location,state.weatherLocation)}<button class="primary">Save changes</button></form>`)}
     ${panel(heading('Data source',action('data','Format guide','link'))+sourceInfo()+dataActions()+'<p>Imports last until you refresh or close the import. Hardware control is disabled.</p>')}</div>
-    ${panel(heading('RAVEN OS',badge('v1.1.0'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
+    ${panel(heading('RAVEN OS',badge('v1.2.0'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
   </div>`;
 }
 const screens={overview,energy,security,climate,garage,automations,activity,devices:hmDevices,settings};
@@ -307,6 +324,7 @@ const hardwareGuides={
   }
 };
 function hardwareSetup(route){
+  if(state.started&&!state.household)return RavenSuite.fromDemo();
   document.body.classList.remove('menu');
   if(Object.hasOwn(hmProviders,route)){
     if(!hmHosted){
@@ -474,14 +492,15 @@ async function handle(id){
     case 'flow-edit':closeModal();state.flow=true;return handle('edit');
     case 'layers':$('.layers').hidden=!$('.layers').hidden;$('.viewBtn').setAttribute('aria-expanded',!$('.layers').hidden);return;
     case 'property':return propertyView?.handle(arg);
-    case 'view':propertyView?.photos();state.view=arg;editing=false;persist();resetZoom();return renderMap();
+    case 'design':propertyView?.photos();state.propertyMode='design';state.design=true;editing=false;persist();return renderMap();
+    case 'view':state.propertyMode='photo';state.design=false;propertyView?.photos();state.view=arg;editing=false;persist();resetZoom();return renderMap();
     case 'markers':state.markers=!state.markers;editing=false;persist();return renderMap();
     case 'wide':wide=!wide;resetZoom();return renderMap();
     case 'in':zoom=Math.min(3,zoom+.5);return position();
     case 'out':zoom=Math.max(1,zoom-.5);return position();
     case 'center':return resetZoom();
-    case 'position':propertyView?.photos();state.view=arg;navigate('overview');wide=true;
-    case 'edit':propertyView?.photos();wide=true;editing=true;selected=0;state.markers=true;resetZoom();return renderMap();
+    case 'position':state.propertyMode='photo';state.design=false;propertyView?.photos();state.view=arg;navigate('overview');wide=true;
+    case 'edit':state.propertyMode='photo';state.design=false;propertyView?.photos();wide=true;editing=true;selected=0;state.markers=true;resetZoom();return renderMap();
     case 'select':selected=Number(arg);return renderMap();
     case 'edit-reset':delete state.positions[state.view];persist();return renderMap();
     case 'edit-done':editing=false;wide=false;resetZoom();persist();renderMap();return toast('Marker positions saved');
@@ -606,6 +625,20 @@ document.addEventListener('change',async e=>{
       navigate('overview');wide=true;handle('edit');
     }
   }catch(err){problem(err)}
+});
+window.addEventListener('raven-capture',event=>{
+  if(!state.started){
+    if(!event.detail?.saved)return;
+    const welcome=$('#hmWelcome');
+    state={...defaults,name:welcome?.elements.home.value.trim()||'My home',
+      weatherLocation:welcome?RavenWeather.selection(welcome):null,location:welcome?.elements.place.value.trim()||'',
+      started:true,household:true,bindings:{},positions:{},log:[],routines:[]};
+  }
+  state.design=!!event.detail?.saved;
+  state.propertyMode=state.design?'design':'house';
+  if(state.design)propertyView?.photos();
+  else if(propertyView)propertyView.handle('reset');
+  persist();navigate('overview');
 });
 window.addEventListener('resize',position);
 window.addEventListener('popstate',()=>{const p=location.hash.slice(1);navigate(Object.hasOwn(screens,p)?p:'overview')});

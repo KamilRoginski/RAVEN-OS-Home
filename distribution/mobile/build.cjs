@@ -22,7 +22,14 @@ async function android(){
   if(!source.includes(codeLine)||!source.includes(nameLine))throw Error('Check Android version configuration.');
   fs.writeFileSync(gradle,source);
   replace(dir+'/AndroidManifest.xml','android:allowBackup="true"','android:allowBackup="false" android:usesCleartextTraffic="false"');
-  replace(dir+'/AndroidManifest.xml','</manifest>','    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n</manifest>');
+  // Let the WebView resolve system camera handlers without direct access
+  // to the camera, microphone, shared storage or installed app inventory.
+  replace(dir+'/AndroidManifest.xml','</manifest>',`    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <queries>
+        <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+        <intent><action android:name="android.media.action.VIDEO_CAPTURE" /></intent>
+    </queries>
+</manifest>`);
   const res=dir+'/res/';
   for(const [density,size] of Object.entries({mdpi:48,hdpi:72,xhdpi:96,xxhdpi:144,xxxhdpi:192})){
     const dst=res+'mipmap-'+density+'/';
@@ -51,6 +58,10 @@ async function ios(){
     <string>Read the meters and devices from the local hub you select.</string>
     <key>NSHomeKitUsageDescription</key>
     <string>Show temperatures, battery levels and on/off states from the Apple Home you choose on this device.</string>
+    <key>NSCameraUsageDescription</key>
+    <string>Use the camera when you choose to take an exterior photo or record a video for your 3D house draft.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>The camera may include audio when recording your house. RAVEN uses only the video frames for your 3D draft.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Use your approximate location to show current local weather when you choose Use my location.</string>
     <key>NSLocationDefaultAccuracyReduced</key>

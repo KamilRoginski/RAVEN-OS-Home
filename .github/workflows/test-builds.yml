@@ -46,9 +46,9 @@ jobs:
       matrix:
         include:
           - { name: Windows, os: windows-latest, target: desktop, file: 'distribution/desktop/dist/*.exe' }
-          - { name: macOS, os: macos-26, target: desktop, file: 'distribution/desktop/dist/*.dmg' }
+          - { name: macOS, os: macos-26-intel, target: desktop, file: 'distribution/desktop/dist/*.dmg' }
           - { name: Android, os: ubuntu-24.04, target: android, file: 'distribution/mobile/android/app/build/outputs/apk/debug/*.apk' }
-          - { name: iOS-Simulator, os: macos-26, target: ios, file: 'distribution/mobile/Simulator.zip' }
+          - { name: iOS-Simulator, os: macos-26-intel, target: ios, file: 'distribution/mobile/Simulator.zip' }
     name: Build ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35

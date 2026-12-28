@@ -11,6 +11,8 @@ const permitted = new Set([
   'home/suite.js','home/suite.css','test/suite.cjs',
   'home/vault.js','home/updates.js','test/vault.cjs','test/updates.cjs',
   'home/planner.js','home/advisor.js','home/planner.css','test/planner.cjs','test/advisor.cjs',
+  'home/capture.js','home/capture.css','test/capture.cjs',
+  'home/family.js','test/family.cjs',
   'home/flow.js','home/flow.css','test/flow.cjs','home/weather.js','home/weather.css','test/weather.cjs',
   'home/assets/raven.svg', 'home/assets/residence.png', 'home/assets/satellite.png',
   'home/assets/icon-192.png', 'home/assets/icon-512.png', 'home/manifest.webmanifest', 'home/sw.js',

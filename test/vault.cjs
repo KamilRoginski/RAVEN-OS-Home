@@ -19,7 +19,7 @@ test('Restore rebuilds limited settings into a fresh slot, keeping identifiers a
   const {api,storage}=load();
   const original='raven:home:v2';
   storage.set(original,'original');
-  const profile={name:'New',deviceRooms:{secret:'remove'},bindings:{hub:'remove'},windowLinks:{ref:'remove'},
+  const profile={name:'New',design:false,deviceRooms:{secret:'remove'},bindings:{hub:'remove'},windowLinks:{ref:'remove'},
     weatherLocation:{name:'A',latitude:42.123456,longitude:10.12345},log:['remove'],session:'remove',view:'bad'};
   const parsed=await api.inspect({format:1,profile,photos:{}});
   const id=await api.install(parsed);
@@ -27,7 +27,7 @@ test('Restore rebuilds limited settings into a fresh slot, keeping identifiers a
   const str=storage.get(original+':'+id);
   assert.doesNotMatch(str,/remove|session|secret/);
   const saved=JSON.parse(str);assert.equal(saved.weatherLocation.latitude,42.12);
-  assert.equal(saved.view,'residence');assert.equal(saved.household,true);
+  assert.equal(saved.design,false);assert.equal(saved.view,'residence');assert.equal(saved.household,true);
   await assert.rejects(api.inspect({format:1,profile,design:{invalid:true}}));
   await assert.rejects(api.inspect({format:1,profile,photos:{residence:'https://example.org/a.png'}}));
 });

@@ -1,4 +1,20 @@
-# RAVEN OS Home 1.1 preview
+# RAVEN OS Home 1.2 preview
+
+## Design your house
+
+Choose **Design from photos** on the welcome screen or **Settings → Design your house**. Stand directly opposite the front door and fit the whole building in the frame, from the ground to the roof. Use daylight and avoid people, number plates and private interiors.
+
+1. Choose one front photo or up to four JPEG, PNG or WebP images, up to 20 MB each. Convert HEIC to JPEG if necessary. Label each side from the perspective of someone facing the front door.
+2. Select **Build 3D draft** for a set. A single photo opens the editor directly. Check the edges of each wall, move or swap photos, and adjust the crop and roof. Missing walls remain plain.
+3. Enter known measurements in metres. Verify width, depth, wall height and roof rise. The automatic estimate uses visible edges and a starting width of 10 m. It cannot infer absolute scale, obscured walls or a complex footprint from these pictures. The design supports one main building and an optional attached garage.
+4. Choose **Save local design**. Drag to orbit, pinch to zoom or select **Walk**. Choose **Edit design** to correct it or replace a side.
+
+For video, expand **Use a video instead**. Record one wall at a time or walk around the house in front, right, back, left order, pausing for each side. The limit is four minutes and 400 MB. Check which frames were selected before saving. Camera options depend on the device and browser.
+
+Photo and video processing runs on the device. RAVEN stores a resized copy of **each selected full image**, including the portions beyond the crop. Original GPS tags and video audio are discarded. Each home has separate storage. On a shared computer, use separate browser profiles for privacy. When making an encrypted backup, leave **Include saved photos and 3D design** unchecked if you want to exclude these images.
+
+**Settings → Family and guest views** creates an encrypted, dated summary of selected readings. Verify the preview before sharing the file. The recipient can use **Open a family view** and a separately provided passphrase. Summaries contain no home pictures, hub credentials or device controls. They do not update after export and cannot be revoked once copied.
+
 
 **Energy → Open planner** combines your own solar array settings with the selected weather location. Enter capacity in kWp, tilt and true compass bearing for each roof, review the loss assumption and choose the forecast button. This makes an Open-Meteo request for each configured roof and estimates tomorrow's output and a high-generation charging window. Actual shading, battery use, tariffs and charger availability can change the best time. You can also record heating oil and service dates.
 

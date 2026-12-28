@@ -1,0 +1,79 @@
+/* House design is isolated from sensors, profile data and the original model. */
+dialog.capture{width:min(94vw,910px);padding:clamp(14px,2.1vw,24px)}
+dialog.capture:has(.capIntro,.capProgress,.capAssign){width:min(94vw,500px)}
+.capStudio{font-size:.875rem;line-height:1.55}
+.capIntro,.capProgress,.capEditor,.capAssign{display:grid;min-width:0;gap:12px}
+.capAssign .capGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.capGrid label{padding:9px;border-radius:12px;background:var(--raised);border:1px solid var(--border)}
+.capGrid img{width:100%;height:clamp(86px,14dvh,136px);object-fit:contain;background:#0b141f;border-radius:7px}
+.capGrid select{padding:7px}
+.capVideo{padding:6px 0;border-block:1px solid var(--border)}
+.capVideo[open]>*{margin-bottom:8px}
+.capVideo small{display:block}
+.capStudio .capSwap{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.capStudio .capSwap select{width:auto;max-width:60%;padding:7px}
+.capStudio .capWarn{color:var(--gold)}
+.capIntro svg{border-radius:12px}
+.capIntro h3{font-size:1.07rem}
+.capIntro p{color:#c1d3df;font-size:.885rem}
+.capStudio small,.capStudio label{color:#aac0d1;line-height:1.45;font-size:.79rem}
+.capStudio label{display:grid;min-width:0;gap:5px}
+.capStudio select,.capStudio input{width:100%;min-width:0;color:#ebf3ff}
+.capStudio input[type=number]{padding:8px;min-height:38px}
+.capStudio input[type=number]:invalid{border-color:var(--gold)}
+.capStudio input:disabled{opacity:.42}
+.capStudio progress{accent-color:var(--accent);width:100%}
+.capStudio summary{cursor:pointer;color:var(--accent);padding:4px 0}
+.capStudio summary:focus-visible{outline:2px solid var(--accent)}
+.capStudio .capActions{display:flex;gap:7px 14px;flex-wrap:wrap;align-items:center}
+.capStudio .capActions button{font-size:.83rem}
+.capStudio .capCommit{margin-top:5px}
+.capStudio .capCommit [data-cap=remove]{color:#ffb1a3}
+.capMobile,.capStatus:empty,.capFrames:empty{display:none}
+.capStatus{color:var(--gold);font-size:.84rem;overflow-wrap:anywhere}
+.capEditor{gap:10px}
+.capPreview{position:relative;min-width:0;height:clamp(225px,35dvh,350px);border-radius:11px;overflow:hidden}
+.capViewer{position:absolute;inset:0;overflow:hidden;isolation:isolate;color:white;container-type:inline-size}
+.capViewer canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+.capViewer canvas:active{cursor:grabbing}
+.capViewer canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.capTools{position:absolute;bottom:10px;display:flex;gap:2px;align-items:center;padding:2px;left:50%;transform:translateX(-50%);white-space:nowrap;max-width:97%}
+.capTools button{border-radius:6px;min-width:33px;padding:2px 6px;min-height:33px;font-size:.8rem}
+.capTools button:is([data-cap=left],[data-cap=right],[data-cap=out],[data-cap=in]){font-size:1.26rem}
+.capTools button:hover,.capSides button:hover{background:#213649}
+.capTools button[aria-pressed=true]{color:var(--accent);background:#144456}
+.capSides{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.capSides button{min-width:0;flex-direction:column;gap:3px;padding:4px;border-radius:8px;font-size:.82rem;min-height:34px;background:var(--raised);border:1px solid var(--border)}
+.capSides span{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;width:100%;height:40px;line-height:1;font-size:1.35rem;color:#83a6bb;border-radius:5px;background:#0b151e}
+.capSides img{width:100%;height:40px;object-fit:cover;border-radius:5px}
+.capSides button[aria-pressed=true]{color:var(--accent);background:#0d3442;border-color:#3399a9}
+.capDims{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.capDims label:first-child{grid-column:1/-1}
+.capDims label{align-content:space-between}
+.capPhoto{min-width:0}
+.capCrop{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;margin:10px 0}
+.capImage{position:relative;justify-self:center;max-width:100%;overflow:hidden}
+.capImage img{display:block;max-height:172px;max-width:100%;height:auto;width:auto}
+.capImage span{position:absolute;box-shadow:0 0 0 1000px #06162599;outline:2px solid #61ecff;outline-offset:-2px;pointer-events:none}
+.capRanges{display:grid;gap:1px}
+.capRanges label{gap:0}
+.capRanges input{min-height:21px;padding:0;accent-color:var(--accent);cursor:pointer;margin:0}
+.capFrames{display:flex;gap:7px;overflow-x:auto;padding:5px;max-width:100%;scrollbar-width:thin}
+.capFrames button{display:flex;flex:none;width:64px;height:53px;border-radius:7px;border:2px solid transparent;overflow:hidden}
+.capFrames button[aria-pressed=true]{border-color:var(--accent)}
+.capFrames img{width:100%;height:100%;object-fit:cover}
+@media(min-width:840px){
+  .capEditor{grid-template-columns:1.12fr 1fr;column-gap:20px;align-items:start}
+  .capEditor>*{grid-column:2}
+  .capEditor .capPreview{grid-column:1;grid-row:1/12;position:sticky;top:0;height:clamp(310px,60dvh,490px)}
+  .capEditor .capPreview+small{grid-column:2;grid-row:1}
+}
+@media(pointer:coarse){.capMobile{display:inline-flex}}
+@media(max-width:480px){
+  .capDims{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .capStudio .capActions{gap:6px 10px}
+  .capStudio .capActions button{padding:9px 10px}
+  .capStudio .capActions button.link{padding:5px}
+}
+@container(max-width:280px){.capTools button{min-width:27px;padding:2px 4px;font-size:.74rem}}
+
