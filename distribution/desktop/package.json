@@ -1,7 +1,7 @@
 {
   "name": "raven-os-home",
   "productName": "RAVEN OS Home",
-  "version": "1.9.0",
+  "version": "2.0.0",
   "private": true,
   "description": "A local household dashboard with read-only meter connections.",
   "author": "RAVEN OS",
@@ -10,7 +10,8 @@
     "start": "electron .",
     "test": "node --test test.cjs",
     "dist": "npm test && electron-builder --publish never",
-    "smoke": "electron . --raven-smoke"
+    "smoke": "electron . --raven-smoke",
+    "postdist": "node smoke.cjs"
   },
   "devDependencies": {
     "electron": "45.8.2",

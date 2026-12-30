@@ -1,4 +1,27 @@
-# RAVEN OS Home 1.2 preview
+# RAVEN OS Home 2.0 preview
+
+## What changed since 1.2
+
+| Preview | How to try it |
+| --- | --- |
+| 1.3 | Install the Windows or Mac desktop app to use the dashboard without a web server. The tray menu offers startup at sign-in, minimizing to the tray and encrypted recovery on this computer. |
+| 1.4 | In Energy, enable Meter archive to retain up to 31 days of supported readings per home. Replay includes dates and gaps. Closing the app stops collection. |
+| 1.5 | In Devices, review new or unavailable items and confirm suggested rooms. You can remember the hub address. Re-enter your key after restarting. |
+| 1.6 | In Settings, choose 3D quality and scans. Import an existing compatible PLY point cloud or Gaussian scan locally. The photo editor provides perspective correction. The photo draft estimates the structure and does not produce a scan. |
+| 1.7 | Review forecasts against recorded production, battery range, estimated costs, vehicle charging scenarios, floor readings and fuel logs. Estimates require enough input data. |
+| 1.8 | Open Home care for property records, local document attachments, reminders and routine simulation. Ask for a morning briefing or home health check. Optional language summaries require a supported model already on the device. |
+| 1.9 | Opt into read-only contact, motion, presence and water sensor states when connecting a supported hub. Open Home monitor to see changes, a wall display and a travel checklist. |
+| 2.0 | Review Setup and diagnostics in Settings. Inspect the anonymous checklist before you decide whether to share a report. |
+
+## Data and access
+
+Desktop, website and mobile installs use separate storage. Use Settings to create an encrypted backup in the original app and restore it in a new profile. Recovery copies include supported profile fields, saved photos and drafts. Live hub credentials, documents, meter archives, activity and installer-supplied assets stay behind. Desktop recovery retains up to ten copies protected by the current OS account, across the edition. Deleting a profile does not erase recovery files. Keep the passphrase for separately exported files safe.
+
+Home monitor can miss events between readings and while a device sleeps. Use dedicated alarms for safety. No RAVEN routine changes live equipment. Each household on a shared device should have a separate OS account.
+
+For a direct read-only session, open Settings and Live sharing on both devices. Choose Guest or Family, share the encrypted invitation privately and provide the code separately. The second device replies and the host approves. Keep both windows open. The session ends when either window closes or after 15 minutes. The peer can see network addresses and may copy the readings. This requires local discovery or a compatible private network. There is no public relay. If pairing fails, use the encrypted family view file. No camera, microphone, hub details or Apple Home readings are shared.
+
+These are unsigned test builds. Hardware pairing depends on the provider. Keep your original install and backup during testing.
 
 ## Design your house
 

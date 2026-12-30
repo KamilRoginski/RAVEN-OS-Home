@@ -13,6 +13,7 @@ const permitted = new Set([
   'home/powerlab.js','home/powerlab.css','test/powerlab.cjs',
   'home/caretaker.js','test/caretaker.cjs',
   'home/monitor.js','home/monitor.css','test/monitor.cjs','home/access.js','home/access.css','test/access.cjs',
+  'home/readiness.js','home/readiness.css','test/readiness.cjs',
   'test/setup.cjs',
   'home/suite.js','home/suite.css','test/suite.cjs',
   'home/vault.js','home/updates.js','test/vault.cjs','test/updates.cjs',

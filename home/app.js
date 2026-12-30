@@ -242,6 +242,7 @@ function activity(){
 function settings(){
   return `<div class="stack">
     ${RavenSuite.settings()}
+    ${globalThis.RavenReadiness?.panel()||''}
     ${globalThis.RavenUpdates?.panel()||'<template id="rvUpdateSlot"></template>'}
     ${hmSettings()}
     ${panel(heading('Property views')+'<p>Use your own JPG, PNG or WebP image up to 12 MB. Photos stay in this browser. Place the markers independently in each photo. In a connected household, the junction anchors the power lines.</p><div class="columns">'+Object.entries(views).map(([k,v])=>`<div class="photoCard"><img src="${images[k]||'assets/'+k+'.png'}" alt="${v}"><h3>${v} · ${images[k]?'Local photo':'Sample'}</h3><div class="buttons">${action('upload:'+k,'Choose photo','secondary')}${action('position:'+k,'Position markers','link')}${images[k]?action('restore:'+k,'Use sample','link'):''}</div></div>`).join('')+'</div>')}
