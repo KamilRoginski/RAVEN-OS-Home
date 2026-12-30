@@ -8,6 +8,7 @@ const inspect = fs.existsSync(checker) ? require(checker).inspect : undefined;
 
 const permitted = new Set([
   'home/continuity.js','test/continuity.cjs',
+  'home/connectivity.js','test/connectivity.cjs',
   'test/setup.cjs',
   'home/suite.js','home/suite.css','test/suite.cjs',
   'home/vault.js','home/updates.js','test/vault.cjs','test/updates.cjs',

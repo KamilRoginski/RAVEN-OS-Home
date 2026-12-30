@@ -709,6 +709,7 @@ async function hmConnect(form){
       await hmPost('disconnect',{},data.token);return;
     }
     hm={...hmBlank(current.provider),session:data.token,hub:data.hub,at:data.at,...hmInventory(data.devices)};
+  globalThis.RavenConnectivity?.connected(hm,fields);
     hmSyncMeters();
     imported=null;hmSnapshot();navigate('devices');
     toast(hmName()+' connected · '+hm.devices.length+' compatible '+(hmEntities()?'entities':'devices'));
@@ -883,6 +884,7 @@ async function hmHandle(arg){
         delete images[k];
       }
       await globalThis.RavenContinuity?.clear();
+  globalThis.RavenConnectivity?.clear();
   globalThis.RavenSuite?.clean();
       localStorage.removeItem(profileStore);
       history.replaceState(null,'',location.href.split('#')[0]);location.reload();return;

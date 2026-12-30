@@ -9,6 +9,7 @@ const path=require('node:path');
 // server sessions, user uploads, exports or auxiliary folders is collected.
 const names=[
   'home/continuity.js','test/continuity.cjs',
+  'home/connectivity.js','test/connectivity.cjs',
   'test/setup.cjs',
   'home/suite.js','home/suite.css','test/suite.cjs',
   'home/vault.js','home/updates.js','test/vault.cjs','test/updates.cjs',
