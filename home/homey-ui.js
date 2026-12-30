@@ -98,6 +98,7 @@ function hmSnapshot(){
   if(!hmHasData()&&!Object.values(values).some(finite))return;
   hm.samples=hm.samples.filter(s=>s.at<hm.at&&Date.parse(hm.at)-Date.parse(s.at)<=86400000).slice(-2879);
   hm.samples.push({at:hm.at,values});
+  globalThis.RavenContinuity?.record(hm);
 }
 function hmReadings(){
   const samples=hm.samples.length?hm.samples:[{at:new Date().toISOString(),values:{}}];
@@ -881,7 +882,8 @@ async function hmHandle(arg){
         if(images[k])URL.revokeObjectURL(images[k]);
         delete images[k];
       }
-      globalThis.RavenSuite?.clean();
+      await globalThis.RavenContinuity?.clear();
+  globalThis.RavenSuite?.clean();
       localStorage.removeItem(profileStore);
       history.replaceState(null,'',location.href.split('#')[0]);location.reload();return;
   }

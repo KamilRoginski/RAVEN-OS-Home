@@ -8,6 +8,7 @@ const path=require('node:path');
 // These are the only inputs for a shared copy. Nothing from browser storage,
 // server sessions, user uploads, exports or auxiliary folders is collected.
 const names=[
+  'home/continuity.js','test/continuity.cjs',
   'test/setup.cjs',
   'home/suite.js','home/suite.css','test/suite.cjs',
   'home/vault.js','home/updates.js','test/vault.cjs','test/updates.cjs',
