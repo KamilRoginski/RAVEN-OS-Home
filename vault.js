@@ -145,6 +145,6 @@ globalThis.RavenVault=(()=>{
       };
     });
   }
-  return {open,seal,unseal,clean,inspect,install};
+  return {open,seal,unseal,clean,inspect,install,backup};
 })();
 

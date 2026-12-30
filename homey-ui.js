@@ -3,7 +3,7 @@
 // The household profile and meter IDs live in this browser. The session and
 // measurements exist only in this tab, including during the guided preview.
 const hmPages=['overview','energy','devices','settings'];
-const hmHosted=['http://127.0.0.1:8792','http://127.0.0.1:8793'].includes(location.origin);
+const hmHosted=['raven://app','http://127.0.0.1:8792','http://127.0.0.1:8793'].includes(location.origin);
 const hmFields=Object.keys(model.metrics);
 const hmWatts={W:1,kW:1000,MW:1000000,mW:.001};
 const hmDirectApple=globalThis.RavenNative?.homeKit===true;
