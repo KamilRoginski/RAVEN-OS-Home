@@ -100,10 +100,17 @@ globalThis.RavenAccess=(()=>{
       catch{s.status.textContent='Copy the selected text and share it privately.'}
     });
   }
+  function failPair(s){
+    if(running!==s)return;
+    stop();
+    s.status.textContent='Could not reach the other device. Try a network that permits local device discovery or share an encrypted summary.';
+    s.box.innerHTML=btn('fallback','Use encrypted summary');
+    s.box.querySelector('[data-link=fallback]').onclick=()=>s.host?RavenFamily.open():RavenFamily.read();
+  }
   function connect(s){
     s.pc=new RTCPeerConnection({iceServers:[]});
-    s.pc.onconnectionstatechange=()=>{if(running===s&&['failed','closed'].includes(s.pc.connectionState))stop()};
-    s.deadline=setTimeout(stop,maxAge);
+    s.pc.onconnectionstatechange=()=>{if(running===s&&s.pc.connectionState==='failed')failPair(s)};
+    s.deadline=setTimeout(()=>failPair(s),maxAge);
   }
   const out='<textarea data-token readonly aria-label="Pairing message"></textarea>'+btn('copy','Copy message');
   const input='<label>Message from the other device<textarea data-peer maxlength="36000"></textarea></label>';
@@ -132,7 +139,8 @@ globalThis.RavenAccess=(()=>{
       bind(s,'approve',async()=>{
         const answer=await decode(box.querySelector('[data-peer]').value,s.pin,'answer',s.session);
         if(answer.role!==s.role||!alive(s))throw Error();
-        box.replaceChildren();status.textContent='Connecting…';await s.pc.setRemoteDescription(answer);
+        box.replaceChildren();status.textContent='Connecting…';clearTimeout(s.deadline);s.deadline=setTimeout(()=>failPair(s),22000);
+        await s.pc.setRemoteDescription(answer);
       });
     });
     bind(s,'join',async()=>{
