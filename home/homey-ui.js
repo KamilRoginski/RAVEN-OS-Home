@@ -885,6 +885,7 @@ async function hmHandle(arg){
       }
       await globalThis.RavenContinuity?.clear();
   globalThis.RavenConnectivity?.clear();
+  await globalThis.RavenCaretaker?.eraseFiles();
   globalThis.RavenSuite?.clean();
       localStorage.removeItem(profileStore);
       history.replaceState(null,'',location.href.split('#')[0]);location.reload();return;

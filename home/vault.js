@@ -49,6 +49,7 @@ globalThis.RavenVault=(()=>{
     if(t&&['EUR','GBP','USD','CAD','AUD','CHF'].includes(t.currency)&&[t.buy,t.sell].every(r=>bounded(r,0,999999)))
       s.tariff={buy:t.buy,sell:t.sell,currency:t.currency};
     if(globalThis.RavenPlanner)s.planner=RavenPlanner.sanitize(source.planner);
+  if(globalThis.RavenCaretaker&&source.caretaker)s.caretaker=RavenCaretaker.clean(source.caretaker);
   if(globalThis.RavenPowerLab&&source.powerLab)s.powerLab=RavenPowerLab.clean(source.powerLab);
     return s;
   }
@@ -107,7 +108,7 @@ globalThis.RavenVault=(()=>{
   function open(){
     if(!globalThis.crypto?.subtle)return showModal('suiteDialog','Backup and restore','<p>Open RAVEN on localhost or HTTPS to use encrypted backups.</p>');
     showModal('suiteDialog','Backup and restore',
-      '<p>Move your home name, weather location, layout, markers and energy settings. Photos and 3D designs are optional. Hub keys, device assignments, readings, private built-in models and original videos stay behind.</p>'+
+      '<p>Move your home name, weather location, layout, markers, energy settings, manual logs, forecasts, routines and property records. Photos and 3D designs are optional. Hub keys, device assignments, live readings, attached documents, private built-in models and original videos stay behind.</p>'+
       '<form class="hmForm" id="rvSafe"><label>Passphrase · at least 12 characters<input type="password" maxlength="256" minlength="12" required autocomplete="off"></label>'+
       '<small>Keep this passphrase safe. It cannot be recovered. The backup file is encrypted. Active settings stay in normal browser storage.</small>'+
       (state.started?'<label class="rvInclude"><input type="checkbox"> Include saved photos and 3D design</label><button type="button" class="primary" data-save>Download encrypted backup</button>':'')+
