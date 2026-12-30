@@ -203,7 +203,7 @@ globalThis.RavenWeather=(()=>{
       }
     }).catch(()=>{external.textContent='Public IP unavailable. You can still search for a city.'});
     let lan;
-    if(globalThis.RavenHome&&globalThis.location?.origin==='http://127.0.0.1:8792'){
+    if(globalThis.RavenHome&&['http://127.0.0.1:8792','raven://app'].includes(globalThis.location?.origin)){
       local.textContent='Checking local IP…';
       lan=get('/network-info',null,new AbortController(),{'X-Raven-Network':'local'}).then(data=>{
         const addresses=Array.isArray(data?.addresses)?data.addresses.filter(isAddress):[];

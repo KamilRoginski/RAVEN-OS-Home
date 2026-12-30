@@ -330,6 +330,22 @@ globalThis.RavenCapture=(()=>{
       }
     }
   }
+  // A known exterior wall length resolves the scale ambiguity, while
+  // keeping the photo-derived aspect ratios of all adjoining walls.
+  function rescale(m,side,metres){
+    if(!Number.isFinite(metres)||metres<=0)throw Error('Use a measured width in meters.');
+    const ratio=metres/(side%2?m.depth:m.width);
+    const next={};
+    for(const [name,[min,max]] of Object.entries(limits)){
+      const length=rnd(m[name]*ratio);
+      if(name==='rise'&&m.roof===3)continue;
+      if(length<min||length>max)throw Error('The estimated '+name+' would be outside '+min+' to '+max+' m. Adjust dimensions individually.');
+      next[name]=length;
+    }
+    if(m.garage.side&&next.depth<m.garage.depth)throw Error('Shorten the garage depth first. Its measurements stay fixed.');
+    Object.assign(m,next);
+    m.garage.depth=Math.min(m.depth,m.garage.depth);
+  }
   const pickTimes=(seconds,all)=>{
     const count=all?32:bound(Math.round(seconds*2),6,20);
     return Array.from({length:count},(_,i)=>({time:seconds*(i+.5)/count,group:all?Math.floor(i/8):0}));
@@ -446,7 +462,9 @@ globalThis.RavenCapture=(()=>{
   // triangle uses a local affine map, including a half-pixel seam overlap.
   function texture(ctx,img,crop,quad,project){
     const [u,v,r,b]=crop,iw=img.naturalWidth,ih=img.naturalHeight;
-    const nx=9,ny=7,sx=(r-u)*iw/nx,sy=(b-v)*ih/ny;
+    const mode=globalThis.RavenVisuals?.mode();
+    const [nx,ny]=mode==='detail'?[16,12]:mode==='light'?[5,4]:[9,7];
+    const sx=(r-u)*iw/nx,sy=(b-v)*ih/ny;
     function tri(a,p,q,x,y,sgn){
       const center=[(a[0]+p[0]+q[0])/3,(a[1]+p[1]+q[1])/3];
       ctx.save();ctx.beginPath();
@@ -476,6 +494,48 @@ globalThis.RavenCapture=(()=>{
     }
   }
 
+  // Sample an irregular grass texture along each viewing ray at ground
+  // level. The three scales stay attached to the site during orbit/zoom.
+  function grassLayer(){
+    const sheet=document.createElement('canvas'),pen=sheet.getContext('2d');
+    let pixels,seed=24193;
+    const noise=Float32Array.from({length:65536},()=>{
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      return seed/4294967296-.5;
+    });
+    const grain=(x,y)=>noise[(x&255)+((y&255)<<8)];
+    function patch(x,y){
+      const a=Math.floor(x),b=Math.floor(y),u=x-a,v=y-b;
+      return (grain(a,b)*(1-u)+grain(a+1,b)*u)*(1-v)+(grain(a,b+1)*(1-u)+grain(a+1,b+1)*u)*v;
+    }
+    return (ctx,w,h,start,target,f,eye,ca,sa,sp,cp,quality)=>{
+      const size=Math.min(quality==='detail'?740:416,w);
+      const rows=Math.floor(size*(h-start)/w);
+      if(rows<2)return;
+      if(!pixels||sheet.width!==size||sheet.height!==rows){
+        sheet.width=size;sheet.height=rows;pixels=pen.createImageData(size,rows);
+      }
+      const data=pixels.data;
+      for(let j=0,k=0;j<rows;j++){
+        const dy=(target-start-(j+.5)*(h-start)/rows)/f;
+        const d=eye[2]/Math.max(.0001,sp-dy*cp);
+        const stride=w*d/(f*size),forward=d*(cp+dy*sp);
+        let x=eye[0]+sa*forward-ca*stride*(size-1)/2;
+        let y=eye[1]-ca*forward-sa*stride*(size-1)/2;
+        const near=1/(1+stride*19),fade=1/(1+d*d*.00014),haze=1-fade;
+        for(let i=0;i<size;i++,x+=ca*stride,y+=sa*stride,k+=4){
+          const soil=patch(x*.42,y*.42),tufts=patch(3*x,3*y);
+          const blades=grain(Math.floor(38*x),Math.floor(43*y));
+          const tint=12*soil+15*tufts+82*blades*near+3*Math.sin(y*4+x*.32);
+          data[k]=fade*(77+19*soil+tint)+haze*170;
+          data[k+1]=fade*(99+tint)+haze*186;
+          data[k+2]=fade*(59-16*soil+tint*.78)+haze*169;
+          data[k+3]=255;
+        }
+      }
+      pen.putImageData(pixels,0,0);ctx.drawImage(sheet,0,start,w,h-start);
+    };
+  }
   const btn=(id,label,cls='secondary',extra='')=>'<button type="button" class="'+cls+'" data-cap="'+id+'" '+extra+'>'+label+'</button>';
   function viewer(host,m,initial=0){
     const root=document.createElement('div');root.className='capViewer';
@@ -487,7 +547,7 @@ globalThis.RavenCapture=(()=>{
     const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
     const images=[],pointers=new Map();
     const start=initial*Math.PI/2+.42;
-    let theta=start,tilt=.34,zoom=1,walk=false,raf=0,dead=false;
+    let theta=start,tilt=.34,zoom=1,walk=false,raf=0,dead=false,lawn;
     const schedule=()=>{if(!raf&&!dead)raf=requestAnimationFrame(draw)};
     function refresh(){
       m.faces.forEach((face,i)=>{
@@ -501,11 +561,13 @@ globalThis.RavenCapture=(()=>{
       raf=0;if(!root.isConnected)return;
       const w=root.clientWidth,h=root.clientHeight;
       if(!w||!h)return;
-      const dpr=Math.min(devicePixelRatio||1,2);
+      const mode=globalThis.RavenVisuals?.mode();
+      const dpr=globalThis.RavenVisuals?.density(w,h)??Math.min(devicePixelRatio||1,2);
       if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
         canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
       }
       ctx.setTransform(dpr,0,0,dpr,0,0);
+      ctx.imageSmoothingQuality=mode==='light'?'low':'high';
       const {walls,tiles,top,wing}=shape(m),u=m.width/2,v=m.depth/2;
       const center=m.garage.side*m.garage.width/2;
       const ca=Math.cos(theta),sa=Math.sin(theta),radius=Math.hypot(u+Math.abs(center),v);
@@ -540,6 +602,10 @@ globalThis.RavenCapture=(()=>{
       const ground=ctx.createLinearGradient(0,horizon,0,h+1);
       ground.addColorStop(0,'#778b7a');ground.addColorStop(.52,'#486050');ground.addColorStop(1,'#213d36');
       ctx.fillStyle=ground;ctx.fillRect(0,horizon,w,h-horizon);
+      if(mode&&mode!=='light'){
+        lawn??=grassLayer();
+        lawn(ctx,w,h,horizon,targetY,f,eye,ca,sa,sp,cp,mode);
+      }
       // Clip ground polygons to the camera's near plane.
       const pavement=(p,color)=>{
         const output=[];
@@ -559,6 +625,14 @@ globalThis.RavenCapture=(()=>{
         pavement([[-.85,y,0],[.85,y,0],[.85,y-.018,0],[-.85,y-.018,0]],'#504f484e');
       }
       for(const x of [-.29,.29])pavement([[x,-v,0],[x+.014,-v,0],[x+.014,-v-7,0],[x,-v-7,0]],'#504f4855');
+      if(mode&&mode!=='light'){
+        for(let j=0;j<12;j++)for(let i=0;i<3;i++){
+          const x=-.85+i*(1.7/3),y=-v-j*.6;
+          const color=Math.sin(i*53+j*11.37)>0?'#eadfc725':'#2e313216';
+          pavement([[x+.02,y-.02,0],[x+.55,y-.02,0],[x+.55,y-.59,0],[x+.02,y-.59,0]],color);
+          pavement([[x+.02,y-.02,0],[x+.55,y-.02,0],[x+.55,y-.034,0],[x+.02,y-.034,0]],'#fffbe13b');
+        }
+      }
       const shadow=([x,y,z])=>[x+z*.8,y+z*.45,0];
       if(wing){
         const [a,b]=wing.base;
@@ -660,12 +734,13 @@ globalThis.RavenCapture=(()=>{
     };
     canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
     canvas.addEventListener('wheel',e=>{e.preventDefault();turn(e.deltaY<0?'in':'out')},{passive:false});
-    const ro=new ResizeObserver(()=>{if(!root.isConnected){dead=true;ro.disconnect()}else schedule()});
+    const ro=new ResizeObserver(()=>{if(!root.isConnected){dead=true;ro.disconnect();globalThis.removeEventListener?.('raven-graphics',schedule)}else schedule()});
+    globalThis.addEventListener?.('raven-graphics',schedule);
     ro.observe(root);refresh();return refresh;
   }
 
   function open(){
-    const scope=key(),saved=read(),m=saved||blank(),groups=[[],[],[],[]];
+    const scope=key(),saved=read(),m=saved||blank(),groups=[[],[],[],[]],originals=new WeakMap();
     let autoFit=!saved;
     let side=0,all=false,job,changed=!!saved,latest=[],browse=false;
     showModal('capture','Design your house','<div class="capStudio"></div>');
@@ -843,6 +918,10 @@ globalThis.RavenCapture=(()=>{
         (latest.length?btn('browse',browse?'Selected side only':'All video frames','link'):'')+
         (m.faces[side]?btn('drop','Clear side','link'):'')+'</div>'+files+
         '<div class="capDims"><label>Roof<select class="capRoof">'+controls(roofs,m.roof)+'</select></label>'+params+'</div>'+
+        '<details class="capWing"><summary>Calibrate with one measurement</summary>'+
+        '<label>'+sides[side]+' wall length in meters<input type="number" step=".1" class="rvScale" min="3" max="42" placeholder="Measured length"></label>'+
+        '<small>Scales the main building proportionally. Measure from corner to corner, excluding any garage. Garage dimensions stay fixed.</small>'+
+        '<div class="capActions">'+btn('scale','Apply scale','secondary')+'</div><small role="status" class="rvScaleNote"></small></details>'+
         '<details class="capWing" '+(m.garage.side?'open':'')+'><summary>Attached garage</summary>'+
         '<div class="capDims"><label>Position, facing the house<select class="capGarageSide">'+
         controls(['No garage','Left','Right'],[0,-1,1].indexOf(m.garage.side))+'</select></label>'+
@@ -880,6 +959,15 @@ globalThis.RavenCapture=(()=>{
       function checked(){
         return Object.keys(limits).every(id=>find('#cap-'+id).reportValidity())&&gx.reportValidity()&&gy.reportValidity();
       }
+      set('scale',()=>{
+        if(!checked())return;
+        const input=find('.rvScale'),label=find('.rvScaleNote');
+        if(!input.reportValidity())return;
+        try{
+          rescale(m,side,input.valueAsNumber);autoFit=false;paint();updateGarage();
+          label.textContent='Scaled the main building. Check the dimensions before saving.';
+        }catch(e){label.textContent=e.message}
+      });
       set('loop',()=>{if(checked()){all=true;intro()}});
       sides.forEach((_,i)=>set('side'+i,()=>{if(checked()){side=i;browse=false;editor()}}));
       set('drop',()=>{m.faces[side]=null;groups[side]=[];browse=false;editor()});
@@ -928,6 +1016,7 @@ globalThis.RavenCapture=(()=>{
           '<div class="capFrames"></div><div class="capCrop"><div class="capImage"><img alt="Chosen wall and crop boundary"><span></span></div>'+
           '<div class="capRanges">'+['Left edge','Top edge','Right edge','Bottom edge'].map((name,i)=>'<label>'+name+'<input type="range" min="0" max="1000" step="1" value="'+Math.round(face.crop[i]*1000)+'"></label>').join('')+'</div></div>'+
           '<div class="capActions">'+btn('uncrop','Full frame','link')+(info?btn('auto','Auto crop','link'):'')+(info?.detected?btn('refit','Estimate dimensions','link'):'')+'</div>'+
+          '<div class="rvAdjust"></div>'+(originals.has(face)?btn('undoFix','Undo straightening','link'):'')+
           '<label class="capSwap">Move or swap with<select aria-label="Move or swap this photo"><option value="">Choose a wall</option>'+
           sides.map((name,i)=>i===side?'':'<option value="'+i+'">'+name+(m.faces[i]?' · swap':'')+'</option>').join('')+'</select></label></details>';
         find('.capSwap select').onchange=e=>{
@@ -938,7 +1027,7 @@ globalThis.RavenCapture=(()=>{
         };
         const frames=find('.capFrames');
         thumbnails(frames);
-        const pic=find('.capImage img'),mark=find('.capImage span'),inputs=[...area.querySelectorAll('input')];
+        const pic=find('.capImage img'),mark=find('.capImage span'),inputs=[...area.querySelectorAll('.capRanges input')];
         pic.src=face.src;
         function outline(){
           const [l,t,r,b]=face.crop;
@@ -952,6 +1041,15 @@ globalThis.RavenCapture=(()=>{
           outline();
         });
         set('uncrop',()=>{face.crop=[0,0,1,1];outline()});
+        globalThis.RavenVisuals?.align(find('.rvAdjust'),face,
+          ()=>(side%2?m.depth:m.width)/(m.height+(m.roof===side%2?m.rise:0)),m.roof===side%2,src=>{
+            if(!checked())return;
+            if(!imageSafe(src))throw Error('The result could not be saved. Try another photo.');
+            const result={src,crop:[0,0,1,1]};
+            originals.set(result,originals.get(face)||face);m.faces[side]=result;
+            photo();refresh();note('Photo straightened in this draft. Saving replaces the original photo for this side.');
+          });
+        set('undoFix',()=>{m.faces[side]=originals.get(face);photo();refresh();note('Straightening undone.')});
         set('auto',()=>{face.crop=faceCrop(m,info,side);outline()});
         set('refit',()=>{
           autoFit=false;
@@ -972,7 +1070,7 @@ globalThis.RavenCapture=(()=>{
     viewer(el,m,Math.max(0,m.faces.findIndex(Boolean)));return true;
   }
   const api={open,has:()=>!!read(),mount,key,valid};
-  if(typeof module!=='undefined'&&module.exports)module.exports={analyse,blank,fit,pickTimes,groupFrames,shape,valid,decode,photoHeader,decodePhoto,reassign,coverage,installPhotos,api};
+  if(typeof module!=='undefined'&&module.exports)module.exports={analyse,blank,fit,rescale,pickTimes,groupFrames,shape,valid,decode,photoHeader,decodePhoto,reassign,coverage,installPhotos,api};
   return Object.freeze(api);
 })();
 

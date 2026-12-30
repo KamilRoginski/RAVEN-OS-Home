@@ -1,11 +1,11 @@
 'use strict';
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const http = require('node:http');
+const {dispatch}=require('./runtime.cjs');
 const path = require('node:path');
 const fs = require('node:fs');
 const {publicFiles, checkDirectory} = require('./prepare.cjs');
-const {localRequest, weatherRequest, desktopServer, guides} = require('./main.cjs');
+const {localRequest, weatherRequest, guides} = require('./main.cjs');
 const root = path.join(__dirname,'public');
 
 test('only a clean public tree and one installer icon can ship', () => {
@@ -32,32 +32,24 @@ test('only weather, search and the exact IP city lookup can leave the desktop re
 });
 
 test('untrusted destinations cannot open in the app or the system browser', () => {
-  assert(localRequest('http://127.0.0.1:8793/home/#devices'));
-  assert(localRequest('blob:http://127.0.0.1:8793/abc'));
+  assert(localRequest('raven://app/home/#devices'));
+  assert(localRequest('blob:raven://app/abc'));
   for (const url of ['file:///tmp/file','http://127.0.0.1:8792/office/',
-      'http://127.0.0.1:8793@example.org/','https://my.homey.app/redirect']) {
+      'raven://app@example.org/','https://my.homey.app/redirect']) {
     assert(!localRequest(url) && !guides.has(url));
   }
 });
 
-test('desktop serves only the application session and preserves clean exports', async t => {
-  const server = desktopServer('local-test', require('./public/server.cjs'));
-  await new Promise((resolve,reject) => {
-    server.once('error',reject);
-    server.listen(0,'127.0.0.1',resolve);
-  });
-  t.after(() => server.close());
-  const read = (url, headers={}) => new Promise((resolve,reject) => {
-    http.get({host:'127.0.0.1', port:server.address().port, path:url,
-      headers:{host:'127.0.0.1:8793',...headers}}, res => {
-      const parts=[];
-      res.on('data',part=>parts.push(part));
-      res.on('error',reject);
-      res.on('end',()=>resolve({code:res.statusCode,headers:res.headers,bytes:Buffer.concat(parts)}));
-    }).on('error',reject);
-  });
-  const auth={'X-Raven-Desktop':'local-test'};
-  assert.equal((await read('/home/')).code,403);
+test('in-memory protocol serves only the application and preserves clean exports',async()=>{
+  const route=require('./public/server.cjs');
+  const read=async(url,headers={})=>{
+    const response=await dispatch(new Request('raven://app'+url,{headers}),route);
+    return {code:response.status,headers:Object.fromEntries(response.headers),bytes:Buffer.from(await response.arrayBuffer())};
+  };
+  assert.equal((await read('/home/',{origin:'https://example.org'})).code,403);
+  assert.equal((await dispatch(new Request('raven://other/home/'),route)).status,403);
+  assert.equal((await dispatch(new Request('raven://app/homey/read',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}),route)).status,401);
+  const auth={};
   const page=await read('/home/',auth);
   assert.equal(page.code,200);
   assert.match(page.headers['content-security-policy'],/script-src 'self'/);
@@ -65,7 +57,7 @@ test('desktop serves only the application session and preserves clean exports', 
   const manifest=await read('/home/manifest.webmanifest',auth);
   assert.equal(manifest.code,200);
   for(const {src} of JSON.parse(manifest.bytes).icons){
-    const icon=await read(new URL(src,'http://127.0.0.1:8793/home/').pathname,auth);
+    const icon=await read(new URL(src,'raven://app/home/').pathname,auth);
     assert.equal(icon.headers['content-type'],'image/png',src);
   }
   for(const [,name] of page.bytes.toString().matchAll(/(?:src|href)="([^"]+)"/g)) {

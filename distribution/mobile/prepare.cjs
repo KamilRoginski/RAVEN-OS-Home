@@ -15,7 +15,7 @@ function prepare(source,out=path.join(__dirname,'www')){
   const runtime=change(fs.readFileSync(path.join(__dirname,'mobile.js'),'utf8'),'// @include-meter-filters','class BridgeError extends Error {}\n'+filter);
   let html=change(text('home/index.html'),'<script defer src="homey-ui.js">','<script defer src="mobile.js"></script>\n  <script defer src="homey-ui.js">');
   html=change(html,'<title>',`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src blob:; connect-src 'self' https://geocoding-api.open-meteo.com https://api.open-meteo.com https://get.geojs.io; manifest-src 'self'; worker-src 'none'; base-uri 'none'; form-action 'none'">\n  <title>`);
-  let ui=change(text('home/homey-ui.js'),"const hmHosted=['http://127.0.0.1:8792','http://127.0.0.1:8793'].includes(location.origin);","const hmHosted=true;");
+  let ui=change(text('home/homey-ui.js'),"const hmHosted=['raven://app','http://127.0.0.1:8792','http://127.0.0.1:8793'].includes(location.origin);","const hmHosted=true;");
   ui=ui.slice(0,ui.indexOf('async function hmPost('))+'const hmPost=(action,payload={},session=hm.session)=>RavenNative.post(action,payload,session);\n'+ui.slice(ui.indexOf('function hmClose()'));
   ui=ui.slice(0,ui.indexOf('function hmSettings(){'))+`function hmSettings(){
     return hmHouseholdPanel()+panel(heading('App privacy')+

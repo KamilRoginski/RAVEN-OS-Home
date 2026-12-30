@@ -1,15 +1,16 @@
 {
   "name": "raven-os-home",
   "productName": "RAVEN OS Home",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "private": true,
   "description": "A local household dashboard with read-only meter connections.",
   "author": "RAVEN OS",
-  "main": "main.cjs",
+  "main": "shell.cjs",
   "scripts": {
     "start": "electron .",
     "test": "node --test test.cjs",
-    "dist": "npm test && electron-builder --publish never"
+    "dist": "npm test && electron-builder --publish never",
+    "smoke": "electron . --raven-smoke"
   },
   "devDependencies": {
     "electron": "45.8.2",
@@ -19,7 +20,7 @@
     "appId": "app.ravenos.home",
     "productName": "RAVEN OS Home",
     "asar": true,
-    "files": ["main.cjs", "public/**/*"],
+    "files": ["main.cjs", "shell.cjs", "runtime.cjs", "public/**/*"],
     "win": {
       "target": [{"target": "nsis", "arch": ["x64"]}],
       "artifactName": "RAVEN-OS-Home-${version}-Windows-x64.${ext}"
