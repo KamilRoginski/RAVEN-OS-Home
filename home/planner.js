@@ -198,7 +198,7 @@ globalThis.RavenPlanner=(()=>{
   function card(){
     const items=messages(sanitize(state.planner));
     return panel(heading('Home planner',action('suite:plan','Open planner','link'))+
-      '<div class="planBrief">'+items.slice(0,2).map(x=>'<div class="'+(x.alert?'planFlag':'')+'">'+esc(x.text)+'</div>').join('')+'</div>','planCard');
+      '<div class="planBrief">'+items.slice(0,2).map(x=>'<div class="'+(x.alert?'planFlag':'')+'">'+esc(x.text)+'</div>').join('')+'</div>'+(globalThis.RavenPowerLab?.tools()||''),'planCard');
   }
   function chart(f){
     if(!f)return '';
@@ -303,7 +303,7 @@ globalThis.RavenPlanner=(()=>{
         }));
         const next=estimate(main,out.next,Date.now(),other);
         if(!form.isConnected||request!==controller||scope!==locationKey(sanitize(state.planner)))return;
-        cache={value:next,scope};render();open();modal.scrollTop=0;
+        cache={value:next,scope};globalThis.RavenPowerLab?.record(next);render();open();modal.scrollTop=0;
         if(!out.saved)toast('Planner settings available in this tab only.');
       }catch{
         controller.abort();

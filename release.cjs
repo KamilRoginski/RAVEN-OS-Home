@@ -11,6 +11,7 @@ const names=[
   'home/continuity.js','test/continuity.cjs',
   'home/connectivity.js','test/connectivity.cjs',
   'home/visuals.js','home/visuals.css','test/visuals.cjs',
+  'home/powerlab.js','home/powerlab.css','test/powerlab.cjs',
   'test/setup.cjs',
   'home/suite.js','home/suite.css','test/suite.cjs',
   'home/vault.js','home/updates.js','test/vault.cjs','test/updates.cjs',
