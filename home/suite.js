@@ -113,6 +113,7 @@ globalThis.RavenSuite=(()=>{
       details('Arrange overview','Move, expand or hide dashboard cards','layout','layers')+
       (globalThis.RavenCapture?details('Design your house','Use your own photos or video','design','garage'):'')+
   (globalThis.RavenVisuals?details('3D quality and scans','Graphics settings and local PLY viewer','visuals','layers'):'')+
+      (globalThis.RavenAccess?details('Live sharing','Pair one read-only viewer for 15 minutes','access','devices'):'')+
       details('Family and guest views','Choose readings for a private copy','family','devices')+
       (globalThis.RavenVault?details('Backup and restore','Move a home with a passphrase','backup','lock'):'')+
       (globalThis.RavenPlanner?details('Energy planner','Solar outlook, fuel and maintenance','plan','sun'):'')+
@@ -130,6 +131,7 @@ globalThis.RavenSuite=(()=>{
     if(arg==='layout')return layout();
     if(arg==='close')return closeModal();
     if(arg==='plan')return RavenPlanner.open();
+    if(arg==='access')return RavenAccess.open();
     if(arg==='family')return RavenFamily.open();
     if(arg==='guest')return RavenFamily.read();
     if(arg==='backup')return RavenVault.open();

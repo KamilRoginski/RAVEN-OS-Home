@@ -367,7 +367,7 @@ function createBridge({ host = '127.0.0.1:8792', fetchDevices = getDevices, now 
         if (typeof body.key !== 'string' || !/^[\x21-\x7e]{1,4096}$/.test(body.key))
           throw new BridgeError(400,'Enter a valid API key or token without spaces.');
         if (sessions.size >= 32) throw new BridgeError(429,'Too many sessions. Disconnect an unused session.');
-        session = {provider, endpoint, address:body.address, key:body.key, token:randomBytes(32).toString('hex')};
+        session = {provider, monitor:body.monitor===true, endpoint, address:body.address, key:body.key, token:randomBytes(32).toString('hex')};
       } else {
         session = sessions.get(req.headers['x-raven-session']);
         if (!session) throw expired;
@@ -381,7 +381,8 @@ function createBridge({ host = '127.0.0.1:8792', fetchDevices = getDevices, now 
         : await fetchDevices(session.address, session.key);
       const {devices:dict, identity} = session.endpoint || fetchDevices===getDevices ? raw : {devices:raw};
       const devices = session.endpoint ? assistantDevices(dict) : normalize(dict);
-      if (session.key.length>=8 && JSON.stringify(devices).includes(session.key))
+      const watch=session.monitor?require('./home/monitor.js').project(dict,session.provider):undefined;
+      if (session.key.length>=8 && JSON.stringify({devices,watch}).includes(session.key))
         throw new BridgeError(502,'Unexpected credentials in the upstream device list.');
       const identityHash = typeof identity === 'string' && identity
         ? createHash('sha256').update('homey:' + identity).digest('hex') : null;
@@ -400,7 +401,7 @@ function createBridge({ host = '127.0.0.1:8792', fetchDevices = getDevices, now 
       }
       touch(session);
       send(200, { ...(connecting ? {token:session.token} : {}), provider:session.provider, hub:session.hub,
-        at:new Date(now()).toISOString(), devices });
+        at:new Date(now()).toISOString(), devices,watch });
     } catch (err) {
       // Never echo upstream response bodies, request headers or exception text.
       if (err instanceof BridgeError) {

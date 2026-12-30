@@ -262,6 +262,7 @@ function render(){
   if(page==='overview'&&state.household&&$('.dashboard'))$('.dashboard').insertAdjacentHTML('beforeend',RavenPlanner.card());
   globalThis.RavenContinuity?.mount();
   globalThis.RavenConnectivity?.mount();
+  globalThis.RavenMonitor?.mount();
   wireMap();document.body.classList.toggle('full',wide);
 }
 function navigate(id){

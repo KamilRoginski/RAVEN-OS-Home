@@ -87,7 +87,8 @@ globalThis.RavenNative=(()=>{
       if(session!==owner)throw expired();
       if(apple&&identity!==homeId)throw appleFailure(401);
       const devices=provider==='assistant'?assistantDevices(raw):normalize(raw);
-      if(!apple&&owner.endpoint.key.length>=8&&JSON.stringify(devices).includes(owner.endpoint.key))
+      const watch=!apple&&owner.endpoint.monitor===true?globalThis.RavenMonitor.project(raw,provider):undefined;
+      if(!apple&&owner.endpoint.key.length>=8&&JSON.stringify({devices,watch}).includes(owner.endpoint.key))
         throw failure(502,'Invalid device data.');
       if(connect){
         owner.identity=identity;
@@ -96,7 +97,7 @@ globalThis.RavenNative=(()=>{
       }
       if(session!==owner||(!connect&&(Date.now()>=owner.until||owner.identity!==identity)))throw expired();
       touch(owner);
-      return {devices,provider,at:new Date().toISOString(),hub:owner.hub,...(connect?{token:owner.token}:{})};
+      return {devices,watch,provider,at:new Date().toISOString(),hub:owner.hub,...(connect?{token:owner.token}:{})};
     }catch(error){
       const code=Number(error.code||error.status);
       if(owner===session&&(connect||[401,403].includes(code)))forget();
