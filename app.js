@@ -261,6 +261,7 @@ function render(){
   $('#content').innerHTML=(imported&&page!=='settings'?'<div class="importBar"><span>Imported readings · '+esc(dated(model.latest(imported).at))+' · File view</span>'+action('demo',state.household?'Close import':'Use demo','link')+'</div>':'')+screens[page]();
   if(page==='overview'&&state.household&&$('.dashboard'))$('.dashboard').insertAdjacentHTML('beforeend',RavenPlanner.card());
   globalThis.RavenContinuity?.mount();
+  globalThis.RavenConnectivity?.mount();
   wireMap();document.body.classList.toggle('full',wide);
 }
 function navigate(id){
