@@ -88,6 +88,7 @@ function hmValue(k,o,reverse,now){
   return +v.toFixed(3);
 }
 function hmSnapshot(){
+  globalThis.RavenMonitor?.observe(hm);
   if(hm.sample&&!hm.samples.length)hm.samples=hmDemoHistory();
   const options=new Map(hmOptions().map(o=>[o.id,o]));
   const values={};
@@ -602,6 +603,8 @@ async function hmPost(action,payload={},session=hm.session){
   return data;
 }
 function hmClose(){
+  globalThis.RavenMonitor?.stop();
+  globalThis.RavenAccess?.stop();
   const session=hm.session;
   if(hmDirectApple&&!session)RavenNative.cancelHomes();
   hm=hmBlank(hm.provider);
@@ -619,7 +622,7 @@ async function hmUpdate(force=false){
       throw Object.assign(Error('The connected system changed. Please reconnect.'),{status:401});
     const previous=new Set(hm.devices.map(d=>d.id));
     const recovered=Boolean(hm.error);
-    Object.assign(hm,{at:data.at,...hmInventory(data.devices),error:'',failures:0,retryAt:0});
+    Object.assign(hm,{at:data.at,watch:data.watch,...hmInventory(data.devices),error:'',failures:0,retryAt:0});
     if(hm.savedSamples){
       hm.samples=hm.savedSamples;delete hm.savedSamples;
       // Break chart lines across an outage rather than inventing measurements.
@@ -690,6 +693,7 @@ async function hmConnect(form){
   }
   if(!key){error.textContent='Enter your '+(hmEntities()?'access token.':'API key.');fields.secret.focus();return}
   const payload={provider:hm.provider,address,key};
+  if(fields.ravenMonitor?.checked)payload.monitor=true;
   if(hmEntities()){
     payload.port=local?8123:Number(fields.port.value);
     payload.hostname=local?'':fields.hostname.value.trim();
@@ -708,7 +712,7 @@ async function hmConnect(form){
     if(hm!==current||!form.isConnected){
       await hmPost('disconnect',{},data.token);return;
     }
-    hm={...hmBlank(current.provider),session:data.token,hub:data.hub,at:data.at,...hmInventory(data.devices)};
+    hm={...hmBlank(current.provider),session:data.token,hub:data.hub,at:data.at,watch:data.watch,...hmInventory(data.devices)};
   globalThis.RavenConnectivity?.connected(hm,fields);
     hmSyncMeters();
     imported=null;hmSnapshot();navigate('devices');
@@ -768,7 +772,7 @@ async function hmAppleConnect(form){
       await hmPost('disconnect',{},data.token);
       return;
     }
-    hm={...hmBlank('apple'),session:data.token,hub:data.hub,at:data.at,...hmInventory(data.devices),homeName:selected.name};
+    hm={...hmBlank('apple'),session:data.token,hub:data.hub,at:data.at,watch:data.watch,...hmInventory(data.devices),homeName:selected.name};
     hmSyncMeters();
     imported=null;hmSnapshot();
     if(page==='devices')navigate('devices');else render();
@@ -886,7 +890,8 @@ async function hmHandle(arg){
       await globalThis.RavenContinuity?.clear();
   globalThis.RavenConnectivity?.clear();
   await globalThis.RavenCaretaker?.eraseFiles();
-  globalThis.RavenSuite?.clean();
+  globalThis.RavenMonitor?.clear();
+      globalThis.RavenSuite?.clean();
       localStorage.removeItem(profileStore);
       history.replaceState(null,'',location.href.split('#')[0]);location.reload();return;
   }
