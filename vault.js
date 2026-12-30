@@ -49,6 +49,7 @@ globalThis.RavenVault=(()=>{
     if(t&&['EUR','GBP','USD','CAD','AUD','CHF'].includes(t.currency)&&[t.buy,t.sell].every(r=>bounded(r,0,999999)))
       s.tariff={buy:t.buy,sell:t.sell,currency:t.currency};
     if(globalThis.RavenPlanner)s.planner=RavenPlanner.sanitize(source.planner);
+  if(globalThis.RavenPowerLab&&source.powerLab)s.powerLab=RavenPowerLab.clean(source.powerLab);
     return s;
   }
   function photoString(blob){

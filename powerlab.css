@@ -1,0 +1,34 @@
+/* Home planner tools, shared across desktop and touch layouts. */
+.plButtons{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.plButtons .secondary{flex:1 1 max-content;min-height:40px;padding:8px 12px;font-size:.84rem;text-align:center}
+.plButtons .secondary[aria-pressed=true]{color:var(--accent);border-color:#3396ab;background:#102e39}
+dialog.plDialog{width:min(94vw,630px);padding:clamp(16px,3vw,26px);overflow-wrap:anywhere;overscroll-behavior:contain}
+.plDialog section{margin-top:16px;border-top:1px solid var(--border);padding-top:16px}
+.plDialog h3{margin:0 0 8px;font-size:1.04rem}
+.plDialog p{margin:10px 0;line-height:1.55;font-size:.9rem}
+.plDialog small{line-height:1.5;display:block;font-size:.82rem}
+.plDialog .plMetric{background:linear-gradient(115deg,#112b38,#0d1826);padding:12px 14px;border:1px solid #233b4a;border-radius:10px;color:#d7eaf6;font-size:.9rem;font-variant-numeric:tabular-nums}
+.plFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;margin:14px 0}
+.plFields label{display:grid;gap:6px;min-width:0;font-size:.84rem;color:#c3d0e0;align-content:space-between}
+.plFields :is(input,select,textarea){min-width:0;width:100%;max-width:100%;font-size:1rem;color:var(--text);min-height:44px}
+.plFields .plCheck{display:flex;align-items:center;gap:10px}
+.plCheck input[type=checkbox]{width:20px;min-width:20px;accent-color:var(--accent)}
+.plWide{grid-column:1/-1}
+.plDialog :is(.buttons,.plButtons){margin-bottom:0}
+.plDialog :is(.buttons,.plButtons) button{min-height:44px}
+.plDialog .plButtons .link{padding-right:14px}
+.plRow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border);font-size:.875rem}
+.plRow .link{flex-shrink:0;min-height:40px}
+.plRow small{margin-top:4px}
+.plDialog summary{cursor:pointer;color:var(--accent);line-height:1.55;font-size:.9rem;padding:10px 0}
+.plDialog .plFlag{color:var(--gold)}
+.plDialog .plPositive{color:var(--green)}
+.plDialog details{margin-top:10px;border-top:1px solid var(--border)}
+.plDialog .plNote{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:500px){
+ .plDialog .plFields{grid-template-columns:minmax(0,1fr)}
+ .plDialog .plButtons .secondary{font-size:.8rem;padding:7px 9px}
+ .plDialog .plButtons .link{padding-right:0}
+ .plDialog .plButtons{gap:7px}
+ .plRow{flex-wrap:wrap;gap:8px}
+}

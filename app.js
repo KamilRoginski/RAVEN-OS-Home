@@ -413,7 +413,7 @@ function ask(){
 function respond(text){
   text=text.trim();if(!text)return;
   const r=ravenCommand(text);
-  let reply=RavenAdvisor.answer(text);
+  let reply=globalThis.RavenPowerLab?.answer(text)??RavenAdvisor.answer(text);
   if(reply==null){
   if(r.type==='page'){navigate(r.page);return}
   if(state.household&&['set','scene'].includes(r.type))reply='This household is read-only. No commands were sent.';
