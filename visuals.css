@@ -1,0 +1,31 @@
+dialog.rvGraphics{width:min(94vw,740px);padding:clamp(16px,2.4vw,25px)}
+.rvVisual,.rvBrowse{display:grid;min-width:0;gap:12px}
+.rvVisual p{font-size:.875rem;line-height:1.55;margin:0}
+.rvVisual small{line-height:1.5}
+.rvVisual .rvMeta{color:var(--accent)}
+.rvVisual .rvMeta:empty{display:none}
+.rvBrowse{grid-template-columns:1fr auto;align-items:center;padding:16px;background:var(--raised);border:1px solid var(--border);border-radius:12px}
+.rvBrowse h3{margin-bottom:5px}
+.rvDisplay canvas{width:100%;height:clamp(200px,43vh,480px);display:block;touch-action:none;cursor:grab;background:#070c13;border-radius:10px}
+.rvDisplay canvas:active{cursor:grabbing}
+.rvDisplay canvas:focus-visible{outline:2px solid var(--accent)}
+.rvBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.rvBar label{font-size:.875rem;display:flex;align-items:center;gap:6px;margin-right:auto}
+.rvBar select,.rvBar button.secondary{padding:7px 10px;min-width:36px}
+.rvModes{display:grid;grid-template-columns:repeat(3,1fr);padding:4px;gap:4px;background:var(--bg);border-radius:12px}
+.rvModes button{font-size:.875rem;min-height:42px;border-radius:8px;color:#b8c5d0;border:1px solid transparent;text-align:center}
+.rvModes button[aria-pressed=true]{color:var(--accent);border-color:#29778c;background:#103243}
+.rvAlign{margin:8px 0}
+.rvAlign[open]{background:var(--raised);border-radius:12px;padding:8px 12px}
+.rvAlign small{display:block}
+.rvAlign [role=status]{color:var(--gold)}
+.rvQuad{position:relative;width:fit-content;max-width:calc(100% - 34px);margin:18px auto 23px}
+.rvQuad img{display:block;max-height:42vh;max-width:100%;pointer-events:none}
+.rvQuad svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.rvQuad polygon{stroke:#5ff5ff;fill:#1ac6ff26;stroke-width:2;vector-effect:non-scaling-stroke}
+.rvQuad button{position:absolute;transform:translate(-50%,-50%);width:29px;height:29px;min-height:0;border:2px solid #082f48;font-size:13px;font-weight:650;color:#041e31;background:#85f8ff;border-radius:50%;touch-action:none;cursor:move;box-shadow:0 1px 5px #000a}
+.rvQuad button:hover,.rvQuad button:focus-visible{background:#ffcf80;color:#142231}
+@media(max-width:500px){
+  .rvBrowse{grid-template-columns:1fr;padding:12px}
+  .rvModes button{font-size:.76rem;overflow-wrap:anywhere}
+}
