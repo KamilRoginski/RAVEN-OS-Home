@@ -1,7 +1,7 @@
 'use strict';
 globalThis.RavenReadiness=(()=>{
   // Report only a small, deliberately anonymous checklist. Never dump a profile.
-  const version='2.6.0 preview';
+  const version='2.7.0 preview';
   function report(x){
     const checks={
       household:x.household===true,property:x.property===true,location:x.location===true,

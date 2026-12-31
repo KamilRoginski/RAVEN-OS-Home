@@ -76,7 +76,15 @@ globalThis.RavenStudio=(()=>{
     if(ended)return;
     const label=el.querySelector('.rsSource');
     if(photo){
-      const im=document.createElement('img');im.alt='Property';im.src=images[state.view]||'assets/'+state.view+'.png';target.append(im);
+      const im=document.createElement('img');im.alt='Property';
+      im.onload=()=>{
+        if(!im.naturalHeight||!el.isConnected||el.closest('#lnModel'))return;
+        const ratio=im.naturalWidth/im.naturalHeight;
+        // Keep the entire photograph and its percentage anchors aligned at every width.
+        el.style.aspectRatio=String(ratio);el.style.height='auto';
+        el.style.maxWidth=Math.round(53*ratio)+'dvh';el.style.marginInline='auto';
+      };
+      im.src=images[state.view]||'assets/'+state.view+'.png';target.append(im);
       label.textContent=images[state.view]?'My photo · schematic':'Sample view · schematic';
     }else label.textContent=useDesign?'Photo draft · drag to orbit':'3D model · drag to orbit';
     const control={stop,el,get api(){return api||target.ravenProjection},photo,repaint(){lastKey=''}};
