@@ -90,7 +90,17 @@ app.whenReady().then(async()=>{
   isolated.protocol.handle('raven',req=>dispatch(req,route,owner,prefs.feed));
   const trusted=(c,p)=>p==='geolocation'&&win&&!win.isDestroyed()&&c===win.webContents&&homePage();
   isolated.setPermissionCheckHandler((c,p)=>!!(locationApproved&&trusted(c,p)));
-  isolated.setPermissionRequestHandler(async(c,p,answer)=>{
+  isolated.setPermissionRequestHandler(async(c,p,answer,details)=>{
+    if(p==='media'){
+      const localCamera=()=>win&&!win.isDestroyed()&&c===win.webContents&&homePage()&&
+        details.isMainFrame!==false&&details.requestingUrl?.split('#')[0]===entry&&
+        details.mediaTypes?.length===1&&details.mediaTypes[0]==='video';
+      if(!localCamera())return answer(false);
+      try{
+        const result=await dialog.showMessageBox(win,{message:'Show a camera view in RAVEN?',detail:'The live preview stays on this device. Closing Camera view stops the camera. No microphone will be used.',buttons:['Cancel','Allow video'],defaultId:0,cancelId:0});
+        return answer(!!(result.response===1&&localCamera()));
+      }catch{return answer(false)}
+    }
     if(!trusted(c,p))return answer(false);
     if(!locationApproved)locationApproved=(await dialog.showMessageBox(win,{message:'Use your location for weather?',detail:'Rounded coordinates will be sent to Open-Meteo.',buttons:['Cancel','Allow'],cancelId:0})).response===1;
     answer(!!(trusted(c,p)&&locationApproved));

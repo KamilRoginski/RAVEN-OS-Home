@@ -68,7 +68,7 @@ globalThis.RavenStudio=(()=>{
     const el=options.el||modal.querySelector('.rsScene'),target=el.querySelector('.rsSurface'),canvas=el.querySelector('.rsInk'),ctx=canvas.getContext('2d');
     let api,photo=false,raf,ended=false,prev=-100,lastKey='';
     const stop=lifetime(el,()=>{ended=true;cancelAnimationFrame(raf);if(api&&target.contains(savedHost)){api.xray?.(false);api.power?.(null);api.setWindowLights?.(false,false)}options.cleanup?.()});
-    const useDesign=RavenCapture.has()&&(!residence||state.propertyMode==='design');
+    const useDesign=RavenCapture.has()&&state.propertyMode!=='photo'&&(!residence||state.propertyMode==='design');
     if(useDesign)RavenCapture.mount(target);
     else if(residence&&state.propertyMode!=='photo'){
       try{api=await personalApi(target);if(ended)return;api.visit(options.camera||'camera');api.xray?.(!!options.xray)}catch{photo=true}

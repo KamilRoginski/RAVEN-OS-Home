@@ -125,6 +125,16 @@ globalThis.RavenReplay=(()=>{
       host.replaceChildren(photo);caption(images[state.view]?'My photo':'Sample property');
     }
     async function init(){
+      // The Office can deep-link into a guide during the dashboard's first
+      // render. Let the existing loader settle before choosing a fallback.
+      if(globalThis.RavenProperty?.active&&!globalThis.startPropertyRenderer){
+        caption('Preparing 3D view');
+        for(let tries=0;tries<100&&!globalThis.startPropertyRenderer;tries++){
+          if(!root.isConnected)return;
+          await new Promise(resolve=>setTimeout(resolve,80));
+        }
+        if(!root.isConnected)return;
+      }
       if(globalThis.RavenProperty?.active&&globalThis.startPropertyRenderer){
         caption('Preparing 3D view');
         privateStage??=document.createElement('div');

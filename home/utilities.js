@@ -24,7 +24,8 @@ globalThis.RavenUtilities=(()=>{
   const key=()=>residence&&state.propertyMode!=='photo'&&state.propertyMode!=='design'?'model':RavenCapture.has()&&state.propertyMode!=='photo'?'design':state.view;
   function clear(){RavenStudio.save('routes',null)}
   async function open(){
-    const S=RavenStudio,k=key(),saved=S.load('routes',{}),list=routes(saved?.[k]);
+    const S=RavenStudio,saved=S.load('routes',{});
+    let k=key(),list=[];
     S.view('X-ray view',S.stageHtml+
       '<div class="rsBar" id="uxLayers"><button class="rsChip" aria-pressed="true" id="uxGlass">Cutaway</button><button class="rsChip" aria-pressed="false" id="uxPen">Draw route</button><button class="rsChip" id="uxUndo">Undo point</button><button class="rsChip" id="uxExample">Try example</button></div>'+
       '<div class="rsFields"><label>Utility<select id="uxKind">'+Object.entries(types).map(([v,[s]])=>'<option value="'+v+'">'+s+'</option>').join('')+'</select></label>'+
@@ -57,6 +58,8 @@ globalThis.RavenUtilities=(()=>{
       trace(g,path,types[$('#uxKind').value][1],true);
     }
     scene=await S.stage(paint,cfg);if(!scene||!scene.el.isConnected)return;
+    if(scene.photo)k=state.view;
+    list=routes(saved?.[k]);
     const ink=scene.el.querySelector('.rsInk');
     $('#uxGlass').hidden=scene.photo;$('#uxLevel').hidden=scene.photo;
     function update(message){

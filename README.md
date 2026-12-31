@@ -1,14 +1,14 @@
-# RAVEN OS Home 2.3 preview
+# RAVEN OS Home 2.4 preview
 
 ## Home studio
 
 - **2.1** Home studio opens from the sidebar. Time Machine plays back meter history on the movable model, draft or photo. Weather and enabled sensor changes are session-only. Enable Meter archive for longer power history. Gaps are marked.
 
-## Home studio
-
 - **2.2** In Living Agents, follow a guide to a reading on your model. The illustrated guide explains available data. It does not represent a remote worker.
 
 - **2.3** X-ray view lets you draw utility paths on your model or photo. All routes are schematic. Verify every location with the original plans and an appropriate professional.
+
+- **2.4** Camera view overlays a manually selected device in a live camera view or on a chosen photo. Pin it to a visible point. Allow camera access only when needed. This is a visual aid, without object recognition.
 
 ## What changed since 1.2
 
