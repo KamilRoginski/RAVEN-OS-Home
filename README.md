@@ -1,4 +1,4 @@
-# RAVEN OS Home 2.4 preview
+# RAVEN OS Home 2.5 preview
 
 ## Home studio
 
@@ -9,6 +9,8 @@
 - **2.3** X-ray view lets you draw utility paths on your model or photo. All routes are schematic. Verify every location with the original plans and an appropriate professional.
 
 - **2.4** Camera view overlays a manually selected device in a live camera view or on a chosen photo. Pin it to a visible point. Allow camera access only when needed. This is a visual aid, without object recognition.
+
+- **2.5** Blackout simulator estimates runtime from capacity, charge and selected loads. It never switches equipment. A home battery may require separate backup hardware.
 
 ## What changed since 1.2
 
