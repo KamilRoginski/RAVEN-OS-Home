@@ -60,6 +60,7 @@ globalThis.RavenPowerLab=(()=>{
   const scope=()=>JSON.stringify([RavenSuite.key('solar'),state.weatherLocation,RavenPlanner.sanitize(state.planner)]);
   function record(f){
     const next=fromPlanner(f);
+    globalThis.RavenVehicles?.forecast(next);
     latest=next?{scope:scope(),at:next.at}:null;
     if(!next)return;
     const c=clean(state.powerLab);
