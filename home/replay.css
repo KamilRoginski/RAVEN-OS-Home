@@ -1,0 +1,40 @@
+dialog.rtPlayback,dialog.rtGuide{width:min(94vw,890px);max-height:94dvh;padding:clamp(12px,2.4vw,25px);background:linear-gradient(145deg,#172331,#0c131d 70%);overflow:auto}
+.rtRoot,.rtGuideBody{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;font-variant-numeric:tabular-nums}
+.rtHead,.rtBar,.rtActions{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.rtRoot select,.rtGuideBody select{min-width:0;max-width:100%;border-radius:8px;padding:8px;background:#111b27;border:1px solid #32465a;color:var(--text);font-size:.875rem;min-height:40px}
+.rtOrigin{font-weight:620;font-size:.81rem;letter-spacing:.03em;color:#93edf8;display:inline-flex;align-items:center;gap:7px}
+.rtOrigin:before{content:'';width:7px;height:7px;background:#84ebf6;border-radius:100%}
+.rtScene{position:relative;isolation:isolate;height:clamp(210px,37dvh,445px);overflow:hidden;background:radial-gradient(ellipse at 50% 20%,#2c424a,#060c15 85%);border-radius:12px;box-shadow:0 0 0 1px #ffffff18}
+.rtSurface,.rtSurface>img,.rtWire{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.rtTag{position:absolute;top:10px;left:10px;color:#dcf4ff;background:#08121ccd;padding:4px 8px;border:1px solid #ffffff20;border-radius:7px;pointer-events:none;font-size:.75rem}
+.rtWire{pointer-events:none}
+.rtStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:10px;overflow:hidden;background:#ffffff06}
+.rtStats>div{display:grid;gap:2px;padding:10px;border-right:1px solid #ffffff12}
+.rtStats>div:last-child{border:0}
+.rtStats b{font-size:clamp(.84rem,1.8vw,1.1rem);overflow-wrap:anywhere}
+.rtStats>div:first-child b{color:#ffc663}
+.rtStats>div:nth-child(2) b{color:#62dffa}
+.rtBar time{font-weight:620;letter-spacing:.02em}
+.rtEvent{text-align:right;font-size:.85rem;color:#bacbdb;flex:1;min-width:135px;overflow-wrap:anywhere}
+.rtGraph{border-radius:6px;overflow:hidden;background:repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 5%),#09121c}
+.rtGraph svg{display:block;width:100%;height:46px}
+.rtRoot .rtSeek{width:100%;min-width:0;touch-action:pan-y;height:32px;cursor:ew-resize;margin:-10px 0;accent-color:#7beeff;padding:0}
+.rtActions{gap:7px;justify-content:flex-start}
+.rtActions button{min-height:42px}
+.rtActions .primary{min-width:88px;justify-content:center}
+.rtActions .secondary{font-size:1.3rem;line-height:1;min-width:42px;justify-content:center;padding:5px}
+.rtActions .link{margin-left:auto}
+.rtNote{font-size:.78rem;color:#9daec0;line-height:1.5}
+@media(max-width:550px){
+ .rtScene{height:clamp(185px,32dvh,300px)}
+ .rtStats>div{padding:7px 4px;gap:2px}
+ .rtStats b{font-size:clamp(.67rem,3vw,.83rem)}
+ .rtStats small{font-size:.71rem}
+ .rtRoot,.rtGuideBody,.rtHead{gap:7px}
+ .rtHead select{font-size:.8rem}
+ .rtGraph svg{height:35px}
+ .rtActions .primary{min-width:66px;padding:8px}
+ .rtRoot .rtSeek{margin:-7px 0}
+ .rtActions{gap:5px}
+}
+@media(prefers-reduced-motion:reduce){.rtWire .wire .spark,.rtWire .wire .head{animation:none}}

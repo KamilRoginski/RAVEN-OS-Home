@@ -100,6 +100,7 @@ function hmSnapshot(){
   hm.samples=hm.samples.filter(s=>s.at<hm.at&&Date.parse(hm.at)-Date.parse(s.at)<=86400000).slice(-2879);
   hm.samples.push({at:hm.at,values});
   globalThis.RavenContinuity?.record(hm);
+  globalThis.RavenReplay?.record(hm);
 }
 function hmReadings(){
   const samples=hm.samples.length?hm.samples:[{at:new Date().toISOString(),values:{}}];
@@ -604,6 +605,7 @@ async function hmPost(action,payload={},session=hm.session){
 }
 function hmClose(){
   globalThis.RavenMonitor?.stop();
+  globalThis.RavenReplay?.clear();
   globalThis.RavenAccess?.stop();
   const session=hm.session;
   if(hmDirectApple&&!session)RavenNative.cancelHomes();
@@ -888,6 +890,7 @@ async function hmHandle(arg){
         delete images[k];
       }
       await globalThis.RavenContinuity?.clear();
+      globalThis.RavenStudio?.clear();
   globalThis.RavenConnectivity?.clear();
   await globalThis.RavenCaretaker?.eraseFiles();
   globalThis.RavenMonitor?.clear();

@@ -1,4 +1,10 @@
-# RAVEN OS Home 2.0 preview
+# RAVEN OS Home 2.1 preview
+
+## Home studio
+
+- **2.1** Home studio opens from the sidebar. Time Machine plays back meter history on the movable model, draft or photo. Weather and enabled sensor changes are session-only. Enable Meter archive for longer power history. Gaps are marked.
+
+## Home studio
 
 ## What changed since 1.2
 

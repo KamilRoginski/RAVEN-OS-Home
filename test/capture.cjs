@@ -230,7 +230,10 @@ test('Projected photo triangles stay finite through eye-level movement, high pit
   let transformed=0;
   const ctx=new Proxy({},{
     get(target,k){
-      if(k==='createLinearGradient')return ()=>({addColorStop(){}});
+      if(k==='createLinearGradient'||k==='createRadialGradient')return (...args)=>{
+        assert.ok(args.every(Number.isFinite));
+        return {addColorStop(){}};
+      };
       return (...args)=>{
         if(k==='transform')transformed++;
         if(['transform','moveTo','lineTo','fillRect'].includes(k))assert.ok(args.every(Number.isFinite));

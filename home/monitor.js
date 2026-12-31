@@ -231,5 +231,9 @@ globalThis.RavenMonitor=(()=>{
     window.addEventListener('pagehide',stop);
     setInterval(()=>{if(mode==='monitorDialog')draw()},15000);
   }
-  return {mount,observe,stop,clear,project};
+  function snapshot(){
+    if(owner!==hm||!fresh(hm)||!Array.isArray(hm.watch))return null;
+    return {at:lastAt,rows:Array.from(live.values(),({name,kind,value})=>({name,kind,value,status:status({kind,value})}))};
+  }
+  return {mount,observe,stop,clear,project,snapshot};
 })();
