@@ -1,0 +1,16 @@
+#maPanel>h3{margin:8px 0}
+.maTop,.maLegend{display:flex;align-items:baseline;gap:4px 10px;justify-content:space-between;flex-wrap:wrap}
+.maLegend{margin:12px 0}
+.maLegend small:nth-child(2){color:var(--accent)}
+.maLegend small:nth-child(3){color:var(--gold)}
+.maCard{border-radius:14px;padding:14px 16px;margin:12px 0;background:linear-gradient(130deg,#102734,#101a29);border:1px solid #264254}
+.maTop b{font-size:.98rem}
+.maTop span{font-size:.82rem}
+.maBars{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));align-items:end;gap:clamp(2px,0.5vw,5px);height:57px;margin:12px 0 4px}
+.maBar{background:var(--accent);border-radius:3px 3px 0 0}
+.ma-out{background:var(--gold)}
+.ma-new{background:#8192a4}
+.ma-gap{background:#374a60}
+.maCard label{display:grid;font-size:.82rem;color:var(--gray);gap:2px;margin-top:8px}
+.maCard input[type=range]{appearance:auto;accent-color:var(--accent);padding:0;margin:0;width:100%;height:34px;cursor:pointer}
+.maCard output{display:block;font-size:.9rem;font-variant-numeric:tabular-nums;color:#e0f3ff}
