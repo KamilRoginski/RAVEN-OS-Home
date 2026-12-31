@@ -248,7 +248,7 @@ function settings(){
     ${panel(heading('Property views')+'<p>Use your own JPG, PNG or WebP image up to 12 MB. Photos stay in this browser. Place the markers independently in each photo. In a connected household, the junction anchors the power lines.</p><div class="columns">'+Object.entries(views).map(([k,v])=>`<div class="photoCard"><img src="${images[k]||'assets/'+k+'.png'}" alt="${v}"><h3>${v} · ${images[k]?'Local photo':'Sample'}</h3><div class="buttons">${action('upload:'+k,'Choose photo','secondary')}${action('position:'+k,'Position markers','link')}${images[k]?action('restore:'+k,'Use sample','link'):''}</div></div>`).join('')+'</div>')}
     <div class="columns">${panel(heading('Residence')+`<form id="profile"><label>Display name<input maxlength="48" name="name" required value="${esc(state.name)}"></label>${RavenWeather.field(state.location,state.weatherLocation)}<button class="primary">Save changes</button></form>`)}
     ${panel(heading('Data source',action('data','Format guide','link'))+sourceInfo()+dataActions()+'<p>Imports last until you refresh or close the import. Hardware control is disabled.</p>')}</div>
-    ${panel(heading('RAVEN OS',badge('v2.1.0'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
+    ${panel(heading('RAVEN OS',badge('v2.2.0'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
   </div>`;
 }
 const screens={overview,energy,security,climate,garage,automations,activity,devices:hmDevices,settings};
@@ -668,6 +668,7 @@ if(state.started)startDemoLog();
 render();
 hmStart();
 RavenWeather.start();
+if(state.started&&location.hash==='#guide'){history.replaceState(null,'',location.pathname);RavenGuide.open()}
 if(hmHosted&&/^#connect-(homey|assistant)$/.test(location.hash)){
   const provider=location.hash.slice(9);
   history.replaceState(null,'',location.pathname);
