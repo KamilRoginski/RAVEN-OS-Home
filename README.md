@@ -1,4 +1,4 @@
-# RAVEN OS Home 2.7 preview
+# RAVEN OS Home 2.8 preview
 
 ## Home studio
 
@@ -15,6 +15,8 @@
 - **2.6** Weather & patrol uses the selected location or an explicitly marked preview. The patrol tours model views and reports compatible sensor states. Keep dedicated alarms and check locks yourself.
 
 - **2.7** Renovation studio lets you preview solar, shade and paving with dimensions and planning estimates. Saved proposals stay in the local home profile.
+
+- **2.8** Vehicle intelligence combines charger readings when available with your own trip and charging assumptions. It does not control vehicles or fetch manufacturer telemetry.
 
 ## What changed since 1.2
 

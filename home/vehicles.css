@@ -1,0 +1,13 @@
+.veSelect{display:grid;gap:6px;min-width:0;font-size:.86rem;color:#c3d0e0;margin:0 0 12px}
+.veSelect select{font-size:1rem;width:100%;min-width:0;max-width:100%;min-height:44px;text-overflow:ellipsis}
+.veResult{background:linear-gradient(130deg,#102b3c,#101a29);padding:16px;border:1px solid #2a4964;border-radius:14px;margin:14px 0;font-variant-numeric:tabular-nums}
+.veTop{display:flex;align-items:baseline;gap:5px 14px;flex-wrap:wrap}
+.veTop strong{color:var(--accent);font-size:1.55rem}
+.veTop span{color:#c3d0e0;font-size:.89rem}
+.veTrack{height:9px;position:relative;background:#264257;margin:14px 0 12px;border-radius:8px}
+.veTrack i{background:linear-gradient(90deg,#2c9cb7,#57dfad);display:block;height:100%;border-radius:8px}
+.veTrack b{height:17px;width:2px;top:-4px;position:absolute;background:#fff}
+dialog.plDialog .veResult .veGreen{color:var(--green);margin-bottom:4px;font-weight:600}
+.veResult small+small{margin-top:8px}
+#veStatus{color:var(--accent)}
+#vePanel input[type=datetime-local]{min-width:0;max-width:100%;width:100%;padding-inline:7px;box-sizing:border-box}
