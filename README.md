@@ -1,4 +1,4 @@
-# RAVEN OS Home 2.5 preview
+# RAVEN OS Home 2.6 preview
 
 ## Home studio
 
@@ -11,6 +11,8 @@
 - **2.4** Camera view overlays a manually selected device in a live camera view or on a chosen photo. Pin it to a visible point. Allow camera access only when needed. This is a visual aid, without object recognition.
 
 - **2.5** Blackout simulator estimates runtime from capacity, charge and selected loads. It never switches equipment. A home battery may require separate backup hardware.
+
+- **2.6** Weather & patrol uses the selected location or an explicitly marked preview. The patrol tours model views and reports compatible sensor states. Keep dedicated alarms and check locks yourself.
 
 ## What changed since 1.2
 
