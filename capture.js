@@ -585,6 +585,18 @@ globalThis.RavenCapture=(()=>{
         const off=sub(p,eye),k=f/Math.max(.03,dot(off,forward));
         return [w/2+k*dot(off,east),targetY-k*dot(off,up)];
       }
+      // Recompute the public anchors on each orbit, following this user's draft.
+      host.ravenProjection={
+        project(p){const [x,y]=project(p);return {x,y,visible:dot(sub(p,eye),forward)>0}},
+        landmarks(){return {house:[0,-v,1.3],solar:[0,0,top],roof:[0,0,top],cabinet:[-u*.7,-v,1.3],
+          garage:[center*2,-v,1],grid:[0,-v-3,0],battery:[u*.7,-v,1],garden:[0,v+2,0],
+          gate:[0,-v-4,0],stairs:[0,-v-1,0],pergola:[-u,v,1.8]}},
+        areas(){return {solar:tiles[0].slice(0,4),pergola:[[-u,v,0],[0,v,0],[0,v+2.7,0],[-u,v+2.7,0]],
+          lawn:[[-u,v+.5,0],[u,v+.5,0],[u,v+4,0],[-u,v+4,0]]}},
+        xray(on){if(Boolean(host.cutaway)!==on){host.cutaway=on;schedule()}},
+        orbit(radians){theta=radians;tilt=.34;zoom=1;schedule()},
+        visit(side){theta=({gardenCamera:Math.PI,courtLens:1.55,pergola:-2.3,cabinet:-.5,solar:-.9})[side]??0;tilt=side==='solar'?.76:.32;zoom=1;schedule()}
+      };
       function path(pts){
         ctx.beginPath();for(const p of pts)ctx.lineTo(...project(p));ctx.closePath();
       }
@@ -597,8 +609,14 @@ globalThis.RavenCapture=(()=>{
       }
       const horizon=bound(targetY-f*sp/cp,0,h);
       const sky=ctx.createLinearGradient(0,0,0,horizon+1);
-      sky.addColorStop(0,'#2b5b79');sky.addColorStop(1,'#d6e5e3');
+      sky.addColorStop(0,'#41779e');sky.addColorStop(.7,'#adcbda');sky.addColorStop(1,'#eee8d7');
       ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+      if(horizon>0&&mode!=='light'){
+        const x=w*(.5-.55*Math.cos(theta+.55)),y=horizon*.72;
+        const haze=ctx.createRadialGradient(x,y,0,x,y,Math.max(w,h)*.63);
+        haze.addColorStop(0,'#fff6dfbd');haze.addColorStop(.33,'#fcebd54c');haze.addColorStop(1,'#ffffff00');
+        ctx.fillStyle=haze;ctx.fillRect(0,0,w,horizon);
+      }
       const ground=ctx.createLinearGradient(0,horizon,0,h+1);
       ground.addColorStop(0,'#778b7a');ground.addColorStop(.52,'#486050');ground.addColorStop(1,'#213d36');
       ctx.fillStyle=ground;ctx.fillRect(0,horizon,w,h-horizon);
@@ -661,6 +679,7 @@ globalThis.RavenCapture=(()=>{
         if(facing(wing.top))poly(wing.top,'#4c5661');
         for(let i=0;i<4;i++)line(wing.top[i],wing.top[(i+1)%4],'#293640',2.4);
       }
+      ctx.globalAlpha=host.cutaway?.32:1;
       const nearWing=wing&&eye[0]*m.garage.side>u;
       if(wing&&!nearWing)garage();
       // Blank faces indicate unseen sides, without invented openings.
@@ -679,7 +698,13 @@ globalThis.RavenCapture=(()=>{
             const start=mix(a,b,j/12);line(start,plus(start,[0,0,m.height]),'#101e2918',1);
           }
         }
-        line(a,b,'#222c35a1',2);
+        if(mode!=='light'){
+          const gradient=ctx.createLinearGradient(...project(mix(a,b,.5)),...project(mix(A,B,.5)));
+          gradient.addColorStop(0,'#131f27a0');gradient.addColorStop(.12,'#29363113');
+          gradient.addColorStop(.64,'#ffecbb05');gradient.addColorStop(.91,'#1522300b');gradient.addColorStop(1,'#1722305c');
+          poly(wall,gradient);
+        }
+        line(a,b,'#222c35a1',1.25);
         for(let k=2;k<wall.length-1;k++)line(wall[k],wall[k+1],'#2d343b',2.8);
       });
       for(const roof of tiles){
@@ -697,6 +722,7 @@ globalThis.RavenCapture=(()=>{
         for(let j=0;j<4;j++)line(roof[j],roof[(j+1)%4],j===2?'#86919b':'#303641',j===0?2.8:1.55);
       }
       if(nearWing)garage();
+      ctx.globalAlpha=1;
     }
     function turn(id){
       if(id==='reset'||id==='walk'){
