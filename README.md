@@ -1,4 +1,4 @@
-# RAVEN OS Home 2.8 preview
+# RAVEN OS Home 2.9 preview
 
 ## Home studio
 
@@ -17,6 +17,8 @@
 - **2.7** Renovation studio lets you preview solar, shade and paving with dimensions and planning estimates. Saved proposals stay in the local home profile.
 
 - **2.8** Vehicle intelligence combines charger readings when available with your own trip and charging assumptions. It does not control vehicles or fetch manufacturer telemetry.
+
+- **2.9** Predictive care reviews recorded values and flags changes for investigation. It cannot diagnose faults or replace qualified maintenance.
 
 ## What changed since 1.2
 

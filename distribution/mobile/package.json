@@ -1,8 +1,8 @@
 {
   "name": "raven-home-mobile",
   "private": true,
-  "version": "2.8.0",
-  "ravenBuild": 29,
+  "version": "2.9.0",
+  "ravenBuild": 30,
   "scripts": {
     "android": "node build.cjs android",
     "ios": "node build.cjs ios",
