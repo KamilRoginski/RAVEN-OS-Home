@@ -21,6 +21,7 @@ const names=[
   'home/lens.js','home/lens.css','test/lens.cjs',
   'home/blackout.js','home/blackout.css','test/blackout.cjs',
   'home/climate.js','home/climate.css','test/climate.cjs',
+  'home/renovate.js','home/renovate.css','test/renovate.cjs',
   'test/setup.cjs',
   'home/suite.js','home/suite.css','test/suite.cjs',
   'home/vault.js','home/updates.js','test/vault.cjs','test/updates.cjs',

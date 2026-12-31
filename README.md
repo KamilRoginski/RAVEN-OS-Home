@@ -1,4 +1,4 @@
-# RAVEN OS Home 2.6 preview
+# RAVEN OS Home 2.7 preview
 
 ## Home studio
 
@@ -13,6 +13,8 @@
 - **2.5** Blackout simulator estimates runtime from capacity, charge and selected loads. It never switches equipment. A home battery may require separate backup hardware.
 
 - **2.6** Weather & patrol uses the selected location or an explicitly marked preview. The patrol tours model views and reports compatible sensor states. Keep dedicated alarms and check locks yourself.
+
+- **2.7** Renovation studio lets you preview solar, shade and paving with dimensions and planning estimates. Saved proposals stay in the local home profile.
 
 ## What changed since 1.2
 

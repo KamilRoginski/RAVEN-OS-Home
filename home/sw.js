@@ -1,7 +1,7 @@
 'use strict';
 // The web preview can run offline. No API responses, downloads or profiles enter this cache.
 const prefix='raven-home-'+self.registration.scope+'-';
-const cacheName=prefix+'2.6.0';
+const cacheName=prefix+'2.7.0';
 const files=['index.html','style.css','homey.css','insights.css','model.js','commands.js','icons.js',
   'continuity.js',
   'connectivity.js',
@@ -16,6 +16,7 @@ const files=['index.html','style.css','homey.css','insights.css','model.js','com
   'lens.js','lens.css',
   'blackout.js','blackout.css',
   'climate.js','climate.css',
+  'renovate.js','renovate.css',
   'data.js','autolink.js','homey-ui.js','insights.js','flow.js','flow.css','weather.js','weather.css','family.js','capture.js','capture.css','planner.js','advisor.js','planner.css','vault.js','suite.js','suite.css','updates.js','app.js','assets/raven.svg','assets/icon-192.png',
   'assets/icon-512.png','assets/residence.png','assets/satellite.png','manifest.webmanifest'];
 const scope=self.registration.scope,href=f=>new URL(f,scope).href;

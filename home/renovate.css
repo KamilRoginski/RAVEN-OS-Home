@@ -1,0 +1,40 @@
+.rnLayout{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(255px,1fr);align-items:start;gap:18px}
+.rnPreview,.rnControls,.rnLayout>*,.rnInputs>*{min-width:0}
+.rnChoices,.rnSwitch,.rnActions{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0 14px}
+.rnRoot button{min-height:42px}
+.rnRoot button[hidden]{display:none}
+.rnRoot .rsChip{line-height:1.2}
+.rnChoices button{flex:1}
+.rnSwitch button:last-child{margin-left:auto}
+.rnControls{display:grid;gap:12px}
+.rnInputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 10px}
+.rnInputs label{display:grid;align-content:end;gap:6px;color:#b8cbd7;font-size:13px}
+.rnInputs input:invalid{border-color:#fa957e}
+.rnInputs :is(input,select){min-height:42px;font-variant-numeric:tabular-nums}
+.rnRoot .rsReadout{display:grid;gap:8px;background:linear-gradient(130deg,#112836,#121e2c);border-color:#284551}
+.rnRoot .rsReadout b{font-size:16px;line-height:1.42;font-variant-numeric:tabular-nums}
+.rnRoot .rsReadout small,.rnRoot #rnMsg{color:#b4c5d5;line-height:1.45;font-size:13px}
+.rnRoot #rnCheck{color:#ffcf92}
+.rnRoot #rnCheck:empty,.rnRoot #rnMsg:empty{display:none}
+.rnRoot #rnNote,.rnRoot .rnFine{font-size:13px;line-height:1.42;margin:0;color:#a8bbce}
+.rnRoot .rnFine{padding-top:14px;border-top:1px solid #293849;margin-top:16px}
+.rnActions{margin:0}
+.rnActions :is(.primary,.secondary){padding:10px 12px;flex:auto}
+.rnRoot .rsScene{height:clamp(280px,41dvh,410px)}
+.rnRoot .rnPin{position:absolute;z-index:4;display:grid;place-items:center;touch-action:none;transform:translate(-50%,-50%);border-radius:50%;background:#102539eb;box-shadow:0 2px 6px #0006;color:#edfaff;font-size:14px;font-weight:650;cursor:grab;width:34px;height:34px;min-height:34px;border:2px solid #99f5ed;user-select:none;transition:none}
+.rnRoot .rnPin:active{cursor:grabbing}
+.rnRoot .rnPlacing{touch-action:none;cursor:crosshair}
+.rnRoot .rnPlacing .rnPin{pointer-events:none}
+.rnRoot .rnPlacing .rsSurface{pointer-events:none}
+@media(max-width:730px){
+  .rnLayout{grid-template-columns:minmax(0,1fr);gap:14px}
+  .rnRoot .rsScene{height:clamp(217px,33dvh,320px)}
+  .rnRoot .rsChip{font-size:13px;padding:8px 9px}
+  .rnChoices,.rnSwitch,.rnActions{gap:5px;margin:9px 0}
+  .rnRoot .rsSource{font-size:11px;padding:5px 7px}
+  .rnRoot .rsReadout{padding:10px 12px}
+  .rnSwitch button:last-child{margin-left:0}
+  .rnSwitch button{flex:auto}
+  .rnInputs{gap:9px}
+  .rnRoot .rnInputs input{font-size:16px}
+}

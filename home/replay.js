@@ -149,7 +149,7 @@ globalThis.RavenReplay=(()=>{
           return;
         }catch{adapter=null}
       }
-      if(state.design!==false&&globalThis.RavenCapture?.has()&&RavenCapture.mount(host))caption('3D draft · Schematic routes');
+        if(state.propertyMode!=='photo'&&state.design!==false&&globalThis.RavenCapture?.has()&&RavenCapture.mount(host))caption('3D draft · Schematic routes');
       else picture();
     }
     init();requestAnimationFrame(wires);
