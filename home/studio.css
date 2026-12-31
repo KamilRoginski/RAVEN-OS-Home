@@ -14,7 +14,7 @@ dialog.rsStudio{width:min(920px,95vw);max-height:92dvh;overflow:auto;overscroll-
 .rsTool span{display:grid;gap:5px;margin-right:auto}
 .rsTool b{font-size:15px;font-weight:620}.rsTool small{font-size:13px;color:var(--gray);line-height:1.4}
 .rsTool>svg{color:#86adc1;flex-shrink:0}
-.rsStudio .rsBack{display:flex;min-height:32px;margin:-6px 0 10px}
+dialog .rsBack{display:flex;min-height:32px;margin:-6px 0 10px}
 .rsScene{position:relative;isolation:isolate;width:100%;height:clamp(260px,47dvh,520px);overflow:hidden;background:#0e1925;border:1px solid #2f4254;border-radius:13px}
 .rsSurface,.rsInk,.rsSurface>img{position:absolute;inset:0;width:100%;height:100%}
 .rsSurface>img{object-fit:fill}.rsInk{z-index:2;pointer-events:none}

@@ -23,6 +23,7 @@ const permitted = new Set([
   'home/renovate.js','home/renovate.css','test/renovate.cjs',
   'home/vehicles.js','home/vehicles.css','test/vehicles.cjs',
   'home/maintenance.js','home/maintenance.css','test/maintenance.cjs',
+  'home/companion.js','home/companion.css','test/companion.cjs','home/intelligence.js','home/intelligence.css','test/intelligence.cjs',
   'test/setup.cjs',
   'home/suite.js','home/suite.css','test/suite.cjs',
   'home/vault.js','home/updates.js','test/vault.cjs','test/updates.cjs',

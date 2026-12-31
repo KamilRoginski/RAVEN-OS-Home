@@ -1,6 +1,12 @@
-# RAVEN OS Home 2.9 preview
+# RAVEN OS Home 3.0 preview
 
 ## Home studio
+
+Open **Home studio** from the sidebar after setting up a home or choosing the demo. In the mobile layout, open the menu first. The **Home studio** link in a tool returns to the list. Use **Ask RAVEN** or Ctrl+K to ask about a reading. Try “Why was I buying power at noon?” and then “What about yesterday?” The assistant can jump to the cited sample in Time Machine. It uses local queries and household records. A short optional summary requires an available on-device language model.
+
+The tools use the current home, its local photo draft or selected photo. A sample property is labelled when an image is unavailable. A generated draft is an approximation. Tabletop house places a movable preview over the camera image. It uses screen coordinates and short-range visual tracking, without room-scale calibration. A secure browser context with camera permission is required for live video. Close the tool to release the camera.
+
+Studio drawings, pet journals, vehicle notes and scenarios live on this device under the current home. They are outside the portable backup. Use separate operating system accounts for separate households. No scene changes equipment. Do not rely on a tour, prediction, diagram or simulation to confirm physical conditions.
 
 - **2.1** Home studio opens from the sidebar. Time Machine plays back meter history on the movable model, draft or photo. Weather and enabled sensor changes are session-only. Enable Meter archive for longer power history. Gaps are marked.
 
@@ -19,6 +25,8 @@
 - **2.8** Vehicle intelligence combines charger readings when available with your own trip and charging assumptions. It does not control vehicles or fetch manufacturer telemetry.
 
 - **2.9** Predictive care reviews recorded values and flags changes for investigation. It cannot diagnose faults or replace qualified maintenance.
+
+- **3.0** Ask RAVEN can follow up on a home question and open the relevant tool. Pet care tracks local routines. No automatic feeding, surveillance or equipment commands.
 
 ## What changed since 1.2
 
