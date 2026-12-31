@@ -1,4 +1,4 @@
-# RAVEN OS Home 2.2 preview
+# RAVEN OS Home 2.3 preview
 
 ## Home studio
 
@@ -7,6 +7,8 @@
 ## Home studio
 
 - **2.2** In Living Agents, follow a guide to a reading on your model. The illustrated guide explains available data. It does not represent a remote worker.
+
+- **2.3** X-ray view lets you draw utility paths on your model or photo. All routes are schematic. Verify every location with the original plans and an appropriate professional.
 
 ## What changed since 1.2
 
