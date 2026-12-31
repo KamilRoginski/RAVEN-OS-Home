@@ -248,7 +248,7 @@ function settings(){
     ${panel(heading('Property views')+'<p>Use your own JPG, PNG or WebP image up to 12 MB. Photos stay in this browser. Place the markers independently in each photo. In a connected household, the junction anchors the power lines.</p><div class="columns">'+Object.entries(views).map(([k,v])=>`<div class="photoCard"><img src="${images[k]||'assets/'+k+'.png'}" alt="${v}"><h3>${v} · ${images[k]?'Local photo':'Sample'}</h3><div class="buttons">${action('upload:'+k,'Choose photo','secondary')}${action('position:'+k,'Position markers','link')}${images[k]?action('restore:'+k,'Use sample','link'):''}</div></div>`).join('')+'</div>')}
     <div class="columns">${panel(heading('Residence')+`<form id="profile"><label>Display name<input maxlength="48" name="name" required value="${esc(state.name)}"></label>${RavenWeather.field(state.location,state.weatherLocation)}<button class="primary">Save changes</button></form>`)}
     ${panel(heading('Data source',action('data','Format guide','link'))+sourceInfo()+dataActions()+'<p>Imports last until you refresh or close the import. Hardware control is disabled.</p>')}</div>
-    ${panel(heading('RAVEN OS',badge('v2.9.0'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
+    ${panel(heading('RAVEN OS',badge('v3.0.0'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
   </div>`;
 }
 const screens={overview,energy,security,climate,garage,automations,activity,devices:hmDevices,settings};
@@ -404,11 +404,11 @@ function answer(topic){
   })[topic];
 }
 function ask(){
-  RavenAdvisor.reset();
+  RavenAdvisor.reset();RavenIntelligence.reset();
   document.body.classList.remove('menu');
   showModal('assistant','Ask RAVEN',`<div class="welcome">${orb()}<p>What would you like to check?</p></div>
     <div id="chat" aria-live="polite"></div>
-    <div class="prompts">${RavenAdvisor.prompts().map(t=>action('prompt:'+t,esc(t),'secondary')).join('')}</div>
+    <div class="prompts">${RavenIntelligence.prompts(RavenAdvisor.prompts()).map(t=>action('prompt:'+t,esc(t),'secondary')).join('')}</div>
     <form id="command"><input id="query" aria-label="Command" placeholder="Ask about your home…" maxlength="500" autocomplete="off" required>
     ${btn('mic','mic','Speak a command')}<button aria-label="Submit command" class="iconBtn primary">${icon('send')}</button></form>
     <small id="speechStatus">Local commands · ${state.household?'Read only':'Simulated controls'} · Optional microphone uses browser speech services.</small>`);
@@ -417,7 +417,7 @@ function ask(){
 function respond(text){
   text=text.trim();if(!text)return;
   const r=ravenCommand(text);
-  let reply=globalThis.RavenCaretaker?.answer(text)??globalThis.RavenPowerLab?.answer(text)??RavenAdvisor.answer(text);
+  let reply=RavenIntelligence.answer(text)??globalThis.RavenCaretaker?.answer(text)??globalThis.RavenPowerLab?.answer(text)??RavenAdvisor.answer(text);
   if(reply==null){
   if(r.type==='page'){navigate(r.page);return}
   if(state.household&&['set','scene'].includes(r.type))reply='This household is read-only. No commands were sent.';
@@ -430,7 +430,7 @@ function respond(text){
   $('.welcome').hidden=true;
   const chat=$('#chat');
   chat.insertAdjacentHTML('beforeend','<div class="myMsg">'+esc(text)+'</div><div class="reply">'+esc(reply)+'</div>');
-  chat.scrollTop=chat.scrollHeight;$('#query').value='';$('#query').focus();
+  RavenIntelligence.offer(chat);chat.scrollTop=chat.scrollHeight;$('#query').value='';$('#query').focus();
   if(state.spoken&&'speechSynthesis' in window){
     speechSynthesis.cancel();const audio=new SpeechSynthesisUtterance(reply);audio.lang='en-US';speechSynthesis.speak(audio);
   }
@@ -668,6 +668,7 @@ if(state.started)startDemoLog();
 render();
 hmStart();
 RavenWeather.start();
+if(state.started&&location.hash==='#studio'){history.replaceState(null,'',location.pathname);RavenStudio.open()}
 if(state.started&&location.hash==='#guide'){history.replaceState(null,'',location.pathname);RavenGuide.open()}
 if(hmHosted&&/^#connect-(homey|assistant)$/.test(location.hash)){
   const provider=location.hash.slice(9);

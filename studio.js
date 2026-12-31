@@ -28,7 +28,13 @@ globalThis.RavenStudio=(()=>{
   function open(id){
     document.body.classList.remove('menu');
     const chosen=all().find(([name])=>name.toLowerCase()===id);
-    if(chosen)return globalThis['Raven'+chosen[0]].open();
+    if(chosen){
+      const result=globalThis['Raven'+chosen[0]].open();
+      if(modal.open&&!modal.querySelector('.rsBack')){
+        modal.querySelector('.heading')?.insertAdjacentHTML('afterend',action('studio','‹ Home studio','link rsBack'));
+      }
+      return result;
+    }
     const tools=all();
     showModal('rsStudio','Home studio',
       '<div class="rsIntro"><div><small>'+esc(state.name)+'</small><h3>Explore your home</h3><p>Choose a view or try a change before you make it.</p></div>'+

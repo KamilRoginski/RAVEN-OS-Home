@@ -1,0 +1,5 @@
+#chat .riOpen{display:block;color:#9befff;margin-top:12px;padding:8px 13px;border:1px solid #358095;border-radius:10px;font-size:14px;min-height:40px}
+#chat .riOpen:hover{background:#234454}
+#chat .reply details{margin-top:9px;color:#b8c5cb;font-size:13px}
+#chat .reply details summary{color:#e6dcb7;cursor:pointer}
+#chat .reply details small{display:block;margin-top:5px;font-size:13px}

@@ -260,13 +260,19 @@ globalThis.RavenReplay=(()=>{
       $('.rtNote').textContent=rows.length+' positions · Local time · Steps per second. Red marks gaps. Green marks sensor changes. Weather and sensors last for this connection only. Lighting is simulated.';
       move(rows.length-1);
     }
+    if(finite(session.focus)&&dates.get(day(session.focus))?.some(r=>!r.gap))date.value=String(day(session.focus));
     date.onchange=choose;choose();
+    if(finite(session.focus)){
+      const target=rows.findIndex(r=>r.time===session.focus&&!r.gap);
+      if(target>=0)move(target);
+      else $('.rtNote').textContent='That reading is no longer available. Showing the last reading on the selected day.';
+    }
   }
-  async function open(preview=false){
+  async function open(preview=false,focus=null){
     stop();
     showModal('rtPlayback','Time Machine','<div class="rtRoot">Opening history…</div>');
     const root=modal.querySelector('.rtRoot'),owner=hm,file=imported,home=profileStore;
-    const task=playing={root,owner,file,home};
+    const task=playing={root,owner,file,home,focus};
     const sample=preview===true||(!file&&(!state.household||owner.sample));
     let archive=[],error=false;
     if(!sample&&!file){

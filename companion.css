@@ -1,0 +1,24 @@
+#pcPanel{font-size:.92rem;line-height:1.55;overflow-wrap:anywhere}
+#pcPanel small{display:block;color:#a6b8c8;font-size:.81rem}
+#pcPanel h3{margin:14px 0 4px;font-size:1.1rem}
+#pcPanel button,.pcLink,#pcPanel summary{min-height:44px}
+#pcPanel summary,.pcLink{display:flex;align-items:center;color:var(--accent);cursor:pointer}
+#pcPanel summary::before{content:'+';font-size:1.12rem;margin-right:8px}
+#pcPanel details[open] summary::before{content:'−'}
+.pcIntro,.pcRow,.pcButtons{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pcIntro svg{color:#61c7db;transform:rotate(12deg)}
+#pcToday{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0;gap:9px}
+#pcToday div{background:linear-gradient(130deg,#112f3d,#111c29);padding:12px;border:1px solid #28465c;border-radius:12px}
+#pcToday strong{font-size:1.35rem;font-variant-numeric:tabular-nums;color:var(--accent)}
+.pcGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+#pcPanel form label{display:grid;gap:6px;min-width:0;font-size:.86rem;color:#c9d6e5}
+#pcPanel form [hidden]{display:none}
+#pcPanel :is(input,select){min-height:44px;min-width:0}
+#pcPanel #pcStatus{color:var(--gold);margin-top:5px}
+#pcWatch{max-height:168px;overflow:auto;margin:8px 0}
+.pcRow{padding:10px 0;border-bottom:1px solid var(--border);flex-wrap:wrap;font-size:.85rem}
+.pcRow b{font-weight:600}
+.pcRow>div:first-child{flex:1 1 124px}
+#pcPanel .pcButtons{flex-wrap:wrap}
+#pcPanel .pcButtons button{font-size:.83rem}
+@media(max-width:740px){.pcGrid{grid-template-columns:minmax(0,1fr);gap:8px}#pcToday{gap:5px}#pcToday div{padding:9px}#pcToday small{font-size:.74rem}}
