@@ -1,7 +1,7 @@
 'use strict';
 const $=s=>document.querySelector(s);
 const pages={overview:'Overview',energy:'Energy',security:'Security',climate:'Climate',garage:'Garage',automations:'Automations',activity:'Activity',devices:'Devices',settings:'Settings'};
-let page='overview',zoom=1,pan={x:0,y:0},wide=false,editing=false,selected=0,logFilter='all',toastTimer,drag,mode='',recorder,activeField='residence';
+let page='overview',zoom=1,pan={x:0,y:0},wide=false,editing=false,selected=0,logFilter='all',toastTimer,drag,mode='',activeField='residence';
 const images={}, modal=$('#modal');
 const action=(id,label,cls='',attr='')=>`<button type="button" class="${cls}" data-action="${esc(id)}" ${attr}>${label}</button>`;
 const btn=(id,ic,title,cls='iconBtn',size=19)=>action(id,icon(ic,size),cls,`aria-label="${title}" title="${title}"`);
@@ -248,7 +248,7 @@ function settings(){
     ${panel(heading('Property views')+'<p>Use your own JPG, PNG or WebP image up to 12 MB. Photos stay in this browser. Place the markers independently in each photo. In a connected household, the junction anchors the power lines.</p><div class="columns">'+Object.entries(views).map(([k,v])=>`<div class="photoCard"><img src="${images[k]||'assets/'+k+'.png'}" alt="${v}"><h3>${v} · ${images[k]?'Local photo':'Sample'}</h3><div class="buttons">${action('upload:'+k,'Choose photo','secondary')}${action('position:'+k,'Position markers','link')}${images[k]?action('restore:'+k,'Use sample','link'):''}</div></div>`).join('')+'</div>')}
     <div class="columns">${panel(heading('Residence')+`<form id="profile"><label>Display name<input maxlength="48" name="name" required value="${esc(state.name)}"></label>${RavenWeather.field(state.location,state.weatherLocation)}<button class="primary">Save changes</button></form>`)}
     ${panel(heading('Data source',action('data','Format guide','link'))+sourceInfo()+dataActions()+'<p>Imports last until you refresh or close the import. Hardware control is disabled.</p>')}</div>
-    ${panel(heading('RAVEN OS',badge('v3.0.0'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Typed commands are interpreted locally. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
+    ${panel(heading('RAVEN OS',badge('v3.1.0'))+'<p>Personal home dashboard</p>'+detailRow('Read replies aloud',action('speech',switched(state.spoken),'','aria-label="Read replies aloud" aria-pressed="'+state.spoken+'"'))+'<p>Home commands stay local. Select an engine in Ask RAVEN for general conversation. Optional voice input may use your browser’s online speech service. No always-on listening.</p><p>Reading model from PRMGR Observatory Starter · <a href="LICENSE" target="_blank" rel="noopener">MIT license</a></p>')}
   </div>`;
 }
 const screens={overview,energy,security,climate,garage,automations,activity,devices:hmDevices,settings};
@@ -296,7 +296,7 @@ function showModal(id,title,html){
   modal.setAttribute('aria-label',title);
   if(!modal.open)modal.showModal();
 }
-function closeModal(){if(modal.open)modal.close();mode='';modal.replaceChildren();if(recorder)recorder.abort()}
+function closeModal(){if(modal.open)modal.close();mode='';modal.replaceChildren();}
 function hardwareButton(){
   return action('hardware',icon('plus',17)+'Connect hardware','primary hwButton');
 }
@@ -403,49 +403,29 @@ function answer(topic){
     help:'Try “Show me energy”, “Is the front door locked?”, “Turn off exterior lights”, “Set heating to 20”, or “Activate night mode”.'
   })[topic];
 }
-function ask(){
-  RavenAdvisor.reset();RavenIntelligence.reset();
-  document.body.classList.remove('menu');
-  showModal('assistant','Ask RAVEN',`<div class="welcome">${orb()}<p>What would you like to check?</p></div>
-    <div id="chat" aria-live="polite"></div>
-    <div class="prompts">${RavenIntelligence.prompts(RavenAdvisor.prompts()).map(t=>action('prompt:'+t,esc(t),'secondary')).join('')}</div>
-    <form id="command"><input id="query" aria-label="Command" placeholder="Ask about your home…" maxlength="500" autocomplete="off" required>
-    ${btn('mic','mic','Speak a command')}<button aria-label="Submit command" class="iconBtn primary">${icon('send')}</button></form>
-    <small id="speechStatus">Local commands · ${state.household?'Read only':'Simulated controls'} · Optional microphone uses browser speech services.</small>`);
-  $('#query').focus();
-}
-function respond(text){
-  text=text.trim();if(!text)return;
-  const r=ravenCommand(text);
-  let reply=RavenIntelligence.answer(text)??globalThis.RavenCaretaker?.answer(text)??globalThis.RavenPowerLab?.answer(text)??RavenAdvisor.answer(text);
-  if(reply==null){
-  if(r.type==='page'){navigate(r.page);return}
-  if(state.household&&['set','scene'].includes(r.type))reply='This household is read-only. No commands were sent.';
-  else if(r.type==='set')reply=change(r.key,r.value);
-  else if(r.type==='query')reply=answer(r.topic);
-  else if(r.type==='scene')reply=runScene(r.scene);
-  else reply='I didn’t recognize that command. '+answer('help');
+function ask(){RavenConversation.open()}
+function homeReply(text,r){
+  const source=imported?'Imported readings':state.household?hmLabel():'Simulation';
+  const q=text.trim().toLowerCase().replace(/^(?:hey )?raven[, ]+/,'').replace(/[.!?]+$/,'');
+  if(/^(hello|hey|hi|how are you|who are you|what can you do|help|thanks|thank you)$/.test(q)){
+    return {source:'RAVEN',reply:/thank/.test(q)?'Any time.':'I’m RAVEN. Ask for a home briefing, check your power, or open a room. I can also do quick calculations, convert units and check world clocks. Choose General for a conversation with your connected AI.'};
   }
-  if(!$('#chat'))return;
-  $('.welcome').hidden=true;
-  const chat=$('#chat');
-  chat.insertAdjacentHTML('beforeend','<div class="myMsg">'+esc(text)+'</div><div class="reply">'+esc(reply)+'</div>');
-  RavenIntelligence.offer(chat);chat.scrollTop=chat.scrollHeight;$('#query').value='';$('#query').focus();
-  if(state.spoken&&'speechSynthesis' in window){
-    speechSynthesis.cancel();const audio=new SpeechSynthesisUtterance(reply);audio.lang='en-US';speechSynthesis.speak(audio);
+  if(r.type==='page'){navigate(r.page);return {}}
+  if(r.type==='set'||r.type==='scene'){
+    if(state.household)return {source:'Read only',reply:'This household is read-only. No commands were sent.'};
+    return {source:'Simulation',reply:r.type==='set'?change(r.key,r.value):runScene(r.scene)};
   }
-}
-function microphone(){
-  const status=$('#speechStatus'), Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!Speech){status.textContent='Voice input is unavailable in this browser. Type a command instead.';return}
-  if(recorder){recorder.stop();return}
-  try{
-    const r=recorder=new Speech();r.lang='en-US';r.interimResults=false;r.continuous=false;
-    r.onresult=e=>{if(mode==='assistant'){$('#query').value=e.results[0][0].transcript;status.textContent='Check your command, then press Enter to run it.';$('#query').focus()}};
-    r.onerror=()=>{status.textContent='No voice input. Check microphone permissions or type a command.'};
-    r.onend=()=>{recorder=null;if(status.textContent==='Listening…')status.textContent='Listening stopped.'};
-    r.start();status.textContent='Listening…';
-  }catch{recorder=null;status.textContent='Microphone unavailable. Type a command instead.'}
+  if(/^(?:home briefing|briefing|good morning|good evening|give me (?:a |my )?(?:home )?briefing)$/.test(q)){
+    const weather=RavenWeather.observation?.();
+    const v=nowValues();
+    const balance=finite(v.gridNet)?answer('grid'):'';
+    return {source,reply:[weather&&weather.description+' · '+weather.temperature+'.',answer('briefing'),balance].filter(Boolean).join('\n')};
+  }
+  if(/^(morning|evening) briefing$/.test(q))return {source,reply:RavenCaretaker.answer(q)};
+  const specific=RavenIntelligence.answer(text);
+  if(specific!=null)return {source,reply:specific,offer:true};
+  const reply=globalThis.RavenCaretaker?.answer(text)??globalThis.RavenPowerLab?.answer(text)??RavenAdvisor.answer(text);
+  return {source,reply:reply??(r.type==='query'?answer(r.topic):'I couldn’t match that to a home tool. Try “Home briefing”, “Check my backup runtime” or switch to General.')};
 }
 async function handle(id){
   const [cmd,arg]=id.split(':');
@@ -470,8 +450,6 @@ async function handle(id){
     case 'menu-close':document.body.classList.remove('menu');return;
     case 'close':return closeModal();
     case 'ask':return ask();
-    case 'mic':return microphone();
-    case 'prompt':return respond(arg);
     case 'speech':state.spoken=!state.spoken;persist();render();return;
     case 'tariff':return RavenInsights.edit();
     case 'data':return showData();
@@ -578,7 +556,7 @@ document.addEventListener('keydown',e=>{
   const g=e.target.closest('.graph');
   if(g&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();inspectGraph(g,1,e.key==='ArrowLeft'?-1:1)}
 });
-modal.addEventListener('cancel',()=>{mode='';modal.replaceChildren();if(recorder)recorder.abort()});
+modal.addEventListener('cancel',()=>{mode='';modal.replaceChildren();});
 document.addEventListener('submit',e=>{
   e.preventDefault();
   if(e.target.id.startsWith('hm'))return hmSubmit(e.target).catch(problem);
@@ -591,7 +569,7 @@ document.addEventListener('submit',e=>{
     if(!persist())toast('Storage unavailable. Changes apply to this tab only.');
     imported=null;closeModal();return hmChooseProvider(provider);
   }
-  if(e.target.id==='command')return respond($('#query').value);
+  if(e.target.id==='command')return RavenConversation.send($('#query').value);
   if(e.target.id==='weatherLocation'){
     const place=RavenWeather.selection(e.target);
     if(!place)return toast('Choose a search result or use your current location.');
