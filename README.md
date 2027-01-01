@@ -1,4 +1,15 @@
-# RAVEN OS Home 3.0 preview
+# RAVEN OS Home 3.1 preview
+
+## Ask RAVEN
+
+Open **Ask RAVEN** with Ctrl+K or ⌘K. Try “Home briefing”, “Why was I buying power at noon?”, “What about yesterday?”, “72 °F in °C” or “Time in Tokyo”. Auto routes home requests to local tools. Home restricts the conversation to the dashboard. General lets you explore other questions with a connected language model, such as “Explain why the Moon has phases” followed by “Now explain it to a six-year-old”.
+
+- **Voice**. Tap the microphone to dictate and review. For a spoken conversation, enable Hands-free. Say “stop listening”, press Stop, or close the dialog. Availability depends on browser support and permission. Browser speech services may process audio or spoken text online. Type with Read aloud off for text-only use.
+- **On this device**. Choose AI settings to see available engines. If the browser offers a model, you can download it here. With the desktop app or local server, start [Ollama](https://ollama.com/download) on this computer and choose Refresh. Select an installed text model or confirm the optional Gemma 3 1B download. A local installation with RAVEN Mini can also answer short questions. Model weights and runtimes are excluded from shared packages.
+- **Optional OpenAI**. Set OPENAI_API_KEY in the process environment before launching the desktop app or local server. OPENAI_MODEL can override the default. Choose OpenAI under AI settings and use General. This sends your text and up to seven previous exchanges with that engine to the provider and can incur API fees. Never paste secrets into chat or put them in the project. Changing engines clears model context. Cloud selection lasts for this dialog only.
+- **Privacy**. The app keeps this conversation in memory. New chat and closing the dialog clear it. Dashboard records stay out of general chat unless you include them in your own words. Provider handling of submitted prompts is separate. Model replies are text only, have no access to live web sources and cannot operate hardware. Check important answers independently. Household connections remain read-only. Demo controls are simulated.
+
+The hosted preview has no desktop AI bridge. It supports browser AI where available, along with the built-in local tools.
 
 ## Home studio
 

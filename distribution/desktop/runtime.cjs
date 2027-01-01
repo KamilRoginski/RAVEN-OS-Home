@@ -20,14 +20,16 @@ async function dispatch(request,route,owner=false,folder=null){
   if(!request.url.startsWith(origin+'/')||u.host!=='app'||u.protocol!=='raven:'||u.username||u.password||u.search)return denied();
   const headers=Object.fromEntries(request.headers);
   if((headers.origin&&headers.origin!==origin)||!['GET','POST'].includes(request.method))return denied();
-  if(request.method==='POST'&&!u.pathname.startsWith('/homey/'))return denied();
+  const assistant=u.pathname==='/api/brain'||u.pathname==='/api/brain/pull';
+  if(request.method==='POST'&&!u.pathname.startsWith('/homey/')&&!assistant)return denied();
   if(owner&&u.pathname==='/agent-reports')return Response.json(reports(folder),{headers:{'Cache-Control':'no-store'}});
-  if(request.method==='POST'&&Number(headers['content-length'])>16384)return new Response(null,{status:413});
+  const limit=assistant?65536:16384;
+  if(request.method==='POST'&&Number(headers['content-length'])>limit)return new Response(null,{status:413});
   const body=request.method==='POST'?Buffer.from(await request.arrayBuffer()):Buffer.alloc(0);
-  if(body.length>16384)return new Response(null,{status:413});
+  if(body.length>limit)return new Response(null,{status:413});
   const req=Readable.from(body.length?[body]:[]);
   const host=owner?'127.0.0.1:8792':'127.0.0.1:8793';
-  Object.assign(req,{method:request.method,url:u.pathname,headers:{...headers,host,origin:'http://'+host,'content-length':String(body.length)}});
+  Object.assign(req,{method:request.method,url:u.pathname,signal:request.signal,headers:{...headers,host,origin:'http://'+host,'content-length':String(body.length)}});
   return new Promise((resolve,reject)=>{
     const fields=new Headers();let status=200;
     const res={

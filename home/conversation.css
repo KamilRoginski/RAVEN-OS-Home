@@ -1,0 +1,225 @@
+/* Ask RAVEN. Keep the controls in reach while long answers scroll. */
+dialog#modal.assistant{
+  --rcLine:#2a384b;--rcQuiet:#b2c2d7;
+  --rcPad:clamp(16px,3vw,30px);
+  width:min(94vw,720px);max-width:100vw;
+  height:min(93dvh,784px);max-height:100dvh;
+  padding:0;border:1px solid #35485e;border-radius:22px;
+  background:radial-gradient(ellipse at 42% 28%,#12243b66,transparent 58%),linear-gradient(154deg,#0d1826,#080f19 60%,#0e1725);
+  box-shadow:inset 0 1px #ffffff0f,0 30px 100px #000b,0 0 80px #4187e10a;
+  overscroll-behavior:contain;scrollbar-width:thin;
+}
+dialog#modal.assistant[open]{display:flex;flex-direction:column}
+dialog#modal.assistant::backdrop{background:#010710cb;backdrop-filter:blur(9px)}
+#modal.assistant>.heading{
+  flex:none;padding:14px var(--rcPad);margin:0;
+  border-bottom:1px solid #9bb9e619;min-height:54px;
+}
+#modal.assistant>.heading h2{display:flex;align-items:center;gap:12px;font-size:1.15rem;letter-spacing:-.02em}
+#modal.assistant>.heading h2::before{
+  content:"";width:27px;height:27px;
+  background:url("assets/raven.svg") center/contain no-repeat;
+}
+#modal.assistant>.heading .iconBtn{margin-right:-6px;color:var(--rcQuiet)}
+#modal.assistant>.rsBack{align-self:flex-start;margin:5px var(--rcPad) 0}
+.rc{
+  display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;
+  padding:0 var(--rcPad) 18px;--voice:#60dff6;
+  scrollbar-color:#32465e transparent;
+}
+.rc[data-phase="listening"]{--voice:#78f3cc}
+.rc[data-phase="thinking"]{--voice:#bdadff}
+.rc[data-phase="speaking"]{--voice:#85faff}
+.rc button{line-height:1.32}
+.rc .rcBar{flex:none;display:flex;gap:10px;justify-content:space-between;align-items:center;margin:15px 0 8px}
+.rcScope{display:flex;border:1px solid var(--rcLine);padding:3px;background:#070e19;border-radius:12px}
+.rcScope button,.rc .rcEngine,.rcActions button,.rcTools button{
+  min-height:33px;padding:5px 14px;gap:6px;border-radius:8px;
+  color:var(--rcQuiet);font-size:.825rem;font-weight:510;
+}
+.rcScope button:hover,.rcActions button:hover,.rcTools button:hover{background:#1c2b40;color:white}
+.rcScope button[aria-pressed=true],.rcActions button[aria-pressed=true]{
+  color:#b5f7ff;background:#153947;box-shadow:inset 0 0 0 1px #57ddff42;
+}
+.rc .rcEngine{
+  min-height:38px;max-width:52%;border:1px solid #33495f;
+  color:#c8e3f9;padding:7px 12px;border-radius:11px;background:#142236;overflow-wrap:anywhere;
+}
+.rc .rcEngine:hover,.rc .rcEngine[aria-expanded=true]{border-color:#60dff69e;color:#b1f4ff;background:#153042}
+.rcEngine::before{
+  content:"";width:14px;height:14px;flex:none;
+  background:
+    radial-gradient(circle at 30% 28%,#132235 1.5px,currentColor 1.7px 2.8px,transparent 3.2px),
+    radial-gradient(circle at 70% 72%,#132235 1.5px,currentColor 1.7px 2.8px,transparent 3.2px),
+    linear-gradient(transparent 24%,currentColor 24% 33%,transparent 33% 67%,currentColor 67% 76%,transparent 76%);
+}
+.rc[data-cloud=true]{--voice:#ffc778}
+.rc[data-cloud=true] #speechStatus,.rc[data-cloud=true] .rcEngine{color:#ffcf91}
+.rc[data-cloud=true] #command{border-color:#c99553;box-shadow:none}
+.rc[data-cloud=true] #command:focus-within{border-color:#ffcd81;box-shadow:0 0 0 3px #f7a85720}
+.rc[data-cloud=true] #command .primary{background:#ffcc84}
+.rc .rcHero{
+  flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;
+  overflow:auto;scrollbar-width:thin;text-align:center;padding:4px;
+}
+.rc .rcHero>*{flex:none}
+.rcHero>canvas{
+  width:100%;height:clamp(135px,26dvh,232px);display:block;
+  background:radial-gradient(ellipse closest-side,#0c536244,#1f467725 50%,transparent);
+  margin:auto 0 4px;pointer-events:none;
+}
+.rcHero h3{
+  font-size:clamp(1.34rem,3.8vw,1.82rem);line-height:1.17;
+  letter-spacing:-.035em;font-weight:580;text-wrap:balance;
+}
+.rcHero p{font-size:.94rem;color:var(--rcQuiet);margin:7px 0 0;line-height:1.45;max-width:54ch;text-wrap:balance}
+.rc .prompts{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+  width:100%;max-width:540px;margin:clamp(12px,2.4dvh,24px) auto auto;
+}
+.rc .prompts button{
+  background:linear-gradient(122deg,#132233,#111d2d);border:1px solid #2b3c54;
+  color:#d5e5f7;font-size:.84rem;text-align:left;padding:9px 13px;border-radius:11px;
+  justify-content:space-between;min-height:42px;overflow-wrap:anywhere;
+}
+.rc .prompts button::after{content:"↗";font-size:.94rem;line-height:1;color:#83dcf3}
+.rc .prompts button:hover{border-color:#51869c;background:#172e42;color:white}
+.rc.hasChat .rcHero{flex:none;flex-direction:row;gap:12px;border-bottom:1px solid #a6c4ee1a;padding:0 0 7px;overflow:visible}
+.rc.hasChat .rcHero canvas{height:52px;width:52px;margin:0}
+.rc.hasChat .rcHero :is(h3,p){display:none}
+.rc.hasChat .prompts{
+  display:flex;flex:1;flex-wrap:nowrap;overflow-x:auto;min-width:0;max-width:none;
+  scrollbar-width:thin;overscroll-behavior:contain;gap:6px;padding:4px;margin:0;
+  mask-image:linear-gradient(to left,transparent,#000 22px);
+  padding-right:22px;
+}
+.rc.hasChat .prompts button{flex:none;font-size:.795rem;min-height:34px;padding:6px 11px;border-radius:18px}
+.rc.hasChat .prompts button::after{display:none}
+.rc:not(.hasChat) #chat,.rc.configuring :is(.rcHero,#chat,.rcFoot){display:none}
+#modal .rc #chat{
+  flex:1;min-height:95px;max-height:none;gap:20px;overscroll-behavior:contain;
+  overflow-y:auto;overflow-x:hidden;padding:18px 8px 12px 2px;scroll-padding:8px;
+}
+#modal .rc #chat>div{flex:none;line-height:1.6;font-size:.962rem;min-width:0;overflow-wrap:anywhere}
+#modal .rc #chat .myMsg{
+  max-width:min(86%,55ch);border-radius:16px 16px 3px;background:#1a3048;
+  border:1px solid #284965;color:#f0f7ff;padding:9px 15px;white-space:pre-wrap;
+}
+#modal .rc #chat .reply{
+  display:flex;flex-direction:column;align-items:flex-start;max-width:100%;
+  background:none;color:#e0eaf8;padding:0 4px;
+}
+.rc .rcSource{
+  order:-1;font-size:.756rem;color:#82deee;letter-spacing:.03em;
+  display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:5px;
+}
+.rc .rcSource::before{
+  content:"";width:8px;height:8px;border-radius:50%;
+  background:linear-gradient(135deg,#83ffff,#5585ff 75%,#9f73e7);
+  box-shadow:0 0 9px #67dbf982;
+}
+.rc .rcText{max-width:100%;white-space:pre-wrap}
+.rc .rcText pre{white-space:pre-wrap;background:#040910;padding:12px 16px;border:1px solid var(--rcLine);border-radius:9px}
+.rc .rcTools{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 0 -7px;order:2}
+.rc .rcTools button{border:0;font-size:.76rem;padding:5px 8px;color:#a6bad1;min-height:30px}
+.rc .rcTools button:hover{color:#ebf9ff}
+.rcFoot{flex:none;display:flex;flex-direction:column;gap:6px}
+.rc #speechStatus{
+  font-size:.794rem;display:flex;align-items:center;gap:7px;
+  color:var(--rcQuiet);min-height:26px;overflow-wrap:anywhere;
+}
+.rc #speechStatus::before{content:"";flex:none;width:6px;height:6px;background:var(--voice);border-radius:50%;box-shadow:0 0 8px #61e7ff59}
+.rc #speechStatus button{margin-left:auto;color:var(--voice);padding:5px 8px;min-height:32px}
+.rc #command{
+  background:#080f1ac9;border-color:#455a75;
+  padding:7px;border-radius:16px;box-shadow:0 6px 28px #06131f50;
+  transition:border-color .18s,box-shadow .18s;
+}
+.rc #command:focus-within{border-color:var(--voice);box-shadow:0 0 0 3px #58cfe414,0 6px 28px #06131f50}
+.rc #command #query{
+  color:white;flex:1;min-width:0;resize:none;font:inherit;font-size:1rem;
+  outline:none;border:0;background:none;padding:8px 10px;
+}
+.rc #query::placeholder{color:#93a9c1;opacity:1}
+.rc #command .iconBtn{width:42px;height:42px;border-radius:11px}
+.rc #command .primary{background:#63def3;color:#021723}
+.rc #command .primary:hover{background:#9df2ff}
+.rc #command [aria-pressed=true]{color:var(--voice);background:#143d43}
+.rcActions{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.rc .rcActions button{padding:5px 10px;font-size:.8rem;min-height:35px}
+.rcActions button:last-child{margin-left:auto}
+.rcFoot>small{font-size:.74rem;line-height:1.4;color:#96a9c1}
+.rc .rcSettings{
+  flex:1;min-height:140px;padding:16px 10px 24px 4px;
+  overflow:auto;scrollbar-width:thin;overscroll-behavior:contain;overflow-wrap:anywhere;
+}
+.rcSettings h3{margin:18px 0 7px;letter-spacing:-.02em;font-size:1.08rem}
+.rcSettings h3:first-child{margin:0 0 6px;font-size:1.36rem}
+.rcSettings h3:not(:first-child){border-top:1px solid var(--rcLine);padding-top:16px}
+.rcSettings p,.rcSettings label,.rcSettings li{line-height:1.55;font-size:.9rem;color:var(--rcQuiet);margin:8px 0}
+.rcSettings strong{color:#e8f4ff}
+.rcSettings label{display:block;color:#dbebfd;background:#121e2f;border:1px solid var(--rcLine);border-radius:14px;padding:13px 15px 7px;margin:16px 0}
+.rcSettings select{display:block;width:100%;margin:7px 0;color:#e8f4ff;background-color:#0f1d2e;min-height:45px}
+.rcSettings button{margin:6px 7px 5px 0}
+.rcSettings [role=status]:not(:empty){color:var(--voice)}
+.rcSettings [data-rc=engine]{color:#a6f2ff;border-color:#345d71;background:#173248}
+.rcSettings code{white-space:pre-wrap;font-size:.93em;color:#aeeef7}
+@media(max-width:560px){
+  dialog#modal.assistant{
+    width:100%;height:100dvh;margin:0;border:0;border-radius:0;
+    padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+  }
+  #modal.assistant>.heading{padding:9px var(--rcPad)}
+  .rc{padding-bottom:12px}
+  .rc .rcBar{margin:10px 0 7px;gap:7px}
+  .rcScope button,.rc .rcEngine{padding:6px 10px;font-size:.79rem}
+  .rc .rcEngine{max-width:43%;gap:5px}
+  .rcHero p{font-size:.855rem}
+  .rc .prompts button{font-size:.804rem;padding:10px;gap:5px}
+  .rc.hasChat .rcHero{gap:4px}
+  .rc.hasChat .rcHero canvas{width:43px;height:43px}
+  .rc #command #query{padding-inline:6px}
+  .rc #command{padding:5px;gap:3px}
+  .rc .rcActions button{padding:5px 8px}
+  .rc .rcFoot{gap:4px}
+  #modal .rc #chat{gap:15px;padding-right:2px}
+}
+@media(max-width:365px){
+  dialog#modal.assistant{--rcPad:11px}
+  .rc .rcBar{flex-wrap:wrap}
+  .rcScope button,.rc .rcEngine,.rc .rcActions button{padding:5px 6px;font-size:.76rem}
+  .rc .prompts button::after{display:none}
+}
+@media(max-height:740px){
+  .rcHero>canvas{height:clamp(96px,21dvh,152px)}
+  .rcHero h3{font-size:1.33rem}
+  .rcHero p{font-size:.84rem}
+  .rc .prompts{margin-top:12px}
+  .rc .rcBar{margin-top:8px;margin-bottom:4px}
+  #modal.assistant>.heading{padding-block:7px}
+}
+@media(max-height:595px){
+  dialog#modal.assistant{height:100dvh}
+  .rc .rcHero{min-height:92px}
+  .rc.hasChat .rcHero{min-height:0;border:0;padding:0}
+  .rc.hasChat .rcHero canvas{width:34px;height:34px}
+  .rc .rcFoot{gap:2px}
+  .rc{padding-bottom:8px}
+  .rc #command{padding:4px}
+  .rc #command .iconBtn{height:37px;width:37px}
+}
+@media(max-height:490px){
+  #modal.assistant>.heading{min-height:40px;padding-block:2px}
+  .rc .rcBar{margin-block:3px}
+  .rc .rcHero canvas{height:72px}
+  .rc .rcHero p{font-size:.77rem}
+  .rc .rcHero h3{font-size:1.04rem}
+  .rc .prompts button{min-height:32px;padding:6px 10px}
+  .rc.hasChat .rcHero{display:none}
+  .rc #speechStatus{min-height:21px}
+  .rc .rcActions button{min-height:30px}
+  .rc .rcFoot>small{font-size:.7rem}
+}
+@media(prefers-reduced-motion:reduce){
+  .rc *{transition:none!important;scroll-behavior:auto!important}
+}

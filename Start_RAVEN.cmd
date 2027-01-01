@@ -2,7 +2,7 @@
 setlocal DisableDelayedExpansion
 cd /d "%~dp0" || goto incomplete
 rem Windows can unpack just this script when it is opened from a ZIP.
-for %%F in (server.cjs homey.cjs release.cjs home\index.html home\app.js home\autolink.js home\homey-ui.js home\style.css home\assets\residence.png) do (
+for %%F in (server.cjs homey.cjs brain.cjs localai.cjs release.cjs home\index.html home\app.js home\autolink.js home\homey-ui.js home\style.css home\assets\residence.png) do (
   if not exist "%%F" goto incomplete
 )
 node -e "process.exit(Number(process.versions.node.split('.')[0]) >= 22 && typeof require('node:zlib').crc32 === 'function' ? 0 : 1)" >nul 2>nul

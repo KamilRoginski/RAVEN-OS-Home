@@ -2,6 +2,7 @@
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const {spawn}=require('node:child_process');
 const {createBridge}=require('./homey.cjs');
+const {createBrain}=require('./brain.cjs');
 const {cleanCopy}=require('./release.cjs');
 const hasOffice=fs.existsSync(path.join(__dirname,'office','index.html'));
 const personal=['personal.html','personal.js'].every(name=>fs.existsSync(path.join(__dirname,'home',name)));
@@ -10,6 +11,7 @@ const types={'.html':'text/html; charset=utf-8','.svg':'image/svg+xml','.js':'te
 const port=personal||hasOffice?8792:8793;
 const base='127.0.0.1:'+port;
 const bridge=createBridge({host:base});
+const brain=createBrain({host:base});
 const startPage=personal?'/home/personal.html':'/home/';
 const home='http://'+base+startPage;
 const policy=[
@@ -23,6 +25,8 @@ function handler(req,res){
   res.setHeader('Cross-Origin-Resource-Policy','same-origin');
   res.setHeader('Referrer-Policy','same-origin');
   if(req.headers.host!==base||(req.headers.origin&&req.headers.origin!=='http://'+base))return res.writeHead(403).end();
+  if(req.url==='/api/brain'||req.url==='/api/brain/pull')return brain(req,res);
+  if(req.url.startsWith('/api/mini/'))return require('./localai.cjs').serve(req,res);
   if(req.url.startsWith('/homey/'))return bridge(req,res);
   if(req.method!=='GET')return res.writeHead(405).end();
   // The host and origin guards above keep this private endpoint on loopback.

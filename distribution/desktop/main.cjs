@@ -3,6 +3,7 @@ const {origin}=require('./runtime.cjs');
 // Keep documentation in the default browser. Do not hand arbitrary renderer
 // URLs, local paths or custom protocols to the operating system.
 const guides = new Set([
+  'https://ollama.com/download',
   'https://open-meteo.com/', 'https://www.geonames.org/',
   'https://my.homey.app/',
   'https://support.homey.app/hc/en-us/articles/8178797067292',

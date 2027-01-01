@@ -25,6 +25,7 @@ const names=[
   'home/vehicles.js','home/vehicles.css','test/vehicles.cjs',
   'home/maintenance.js','home/maintenance.css','test/maintenance.cjs',
   'home/companion.js','home/companion.css','test/companion.cjs','home/intelligence.js','home/intelligence.css','test/intelligence.cjs',
+  'home/reasoning.js','home/assistant.js','home/voice.js','home/core.js','home/conversation.js','home/conversation.css','brain.cjs','localai.cjs','test/voice.cjs','test/brain.cjs','test/reasoning.cjs',
   'test/setup.cjs',
   'home/suite.js','home/suite.css','test/suite.cjs',
   'home/vault.js','home/updates.js','test/vault.cjs','test/updates.cjs',
