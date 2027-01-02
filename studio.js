@@ -54,7 +54,7 @@ globalThis.RavenStudio=(()=>{
       if(!globalThis.startPropertyRenderer)await new Promise((ok,fail)=>{
         const js=document.createElement('script');js.src='property-renderer.js';js.onload=ok;js.onerror=fail;document.head.append(js);
       });
-      return globalThis.startPropertyRenderer(savedHost);
+      return globalThis.startPropertyRenderer(globalThis.RavenOptics?.host(savedHost)??savedHost);
     })();
     try{renderer=await pending;renderer.resize();return renderer}catch(e){pending=null;savedHost.remove();savedHost=null;throw e}
   }
