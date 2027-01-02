@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(require.resolve('../home/voice.js'),'utf8');
 
-function setup(supported=true){
+function setup(supported=true,lookup=null){
   const document=new EventTarget(),page=new EventTarget(),timers=new Set();
   const mics=[],spoken=[],states=[],texts=[];
   const env={document,addEventListener:page.addEventListener.bind(page),
@@ -23,6 +23,12 @@ function setup(supported=true){
       getVoices(){return [{lang:'en-US',localService:false},{lang:'en-US',localService:true}]}
     }
   });
+  if(lookup){
+    const speech=env.webkitSpeechRecognition;
+    speech.available=lookup;
+    speech.prototype.processLocally=false;
+    speech.install=async()=>true;
+  }
   vm.runInNewContext(source,env);
   const voice=env.RavenVoice.create({
     onState:(phase,message)=>states.push([phase,message]),
@@ -47,6 +53,46 @@ test('one shot dictation is silent until requested and always returns an editabl
   tick();
   assert.equal(mics.length,1);
   assert.equal(states.at(-1)[0],'idle');
+});
+test('wake phrase requires a local speech engine and ignores ambient speech',async()=>{
+  const {voice,mics,texts,spoken,tick}=setup(true,async options=>{
+    assert.equal(options.processLocally,true);
+    return 'available';
+  });
+  assert.equal(mics.length,0);
+  await voice.toggleWake();
+  assert.equal(mics[0].processLocally,true);
+  mics[0].result('The weather is nice');
+  mics[0].result('I heard hey raven on TV');
+  assert.equal(texts.length,0);
+  mics[0].result('Hey, Raven! What time is it?');
+  assert.deepEqual(texts,[['What time is it?',true]]);
+  voice.speak('Five.',false);
+  assert.equal(spoken[0].voice.localService,true);
+  spoken[0].onend();tick();
+  mics[1].result('Hey Raven');
+  mics[1].result('What day is it?');
+  assert.deepEqual(texts[1],['What day is it?',true]);
+  voice.speak('Monday.',false);
+  spoken[1].onend();tick();
+  mics[2].result('stop listening');
+  assert.equal(voice.wake,false);assert.equal(mics[2].aborted,true);
+});
+test('wake mode never uses remote recognition, including after cancellation or an install',async()=>{
+  const unsupported=setup();
+  await unsupported.voice.toggleWake();
+  assert.equal(unsupported.mics.length,0);
+  const pack=setup(true,async()=>'downloadable');
+  await pack.voice.toggleWake();assert.equal(pack.voice.canInstall,true);
+  await pack.voice.toggleWake();assert.equal(pack.mics.length,0);
+  let resolve;
+  const deferred=setup(true,()=>new Promise(r=>resolve=r));
+  const test=deferred.voice.toggleWake();
+  deferred.hide();resolve('available');await test;
+  assert.equal(deferred.mics.length,0);
+  const running=setup(true,async()=>'available');
+  await running.voice.toggleWake();running.hide();running.mics[0].result('Hey RAVEN, answer');
+  assert.equal(running.mics[0].aborted,true);assert.equal(running.texts.length,0);
 });
 test('hands-free waits for every spoken chunk before listening again and accepts a voice stop',()=>{
   const {voice,mics,spoken,texts,tick}=setup();

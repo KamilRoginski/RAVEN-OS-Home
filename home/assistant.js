@@ -43,29 +43,51 @@ globalThis.RavenAssistant=(()=>{
     if(server?.openai)engines.push({provider:'openai',name:'OpenAI · Cloud'});
     return {engines,builtIn,server};
   }
-  async function browser(messages,signal,progress){
+  async function browser(messages,signal,progress,write){
     const session=await globalThis.LanguageModel.create({...options,signal,
       initialPrompts:[{role:'system',content:system},...messages.slice(0,-1)],
       monitor(m){m.addEventListener('downloadprogress',e=>progress?.(Math.round(e.loaded*100)))}
     });
     try{
-      if(messages.length)return await session.prompt(messages.at(-1).content,{signal});
+      if(!messages.length)return;
+      const prompt=messages.at(-1).content;
+      if(!write||!session.promptStreaming)return await session.prompt(prompt,{signal});
+      let text='';
+      for await(const delta of session.promptStreaming(prompt,{signal})){
+        signal.throwIfAborted();text+=delta;write(delta);
+      }
+      return text;
     }finally{session.destroy()}
   }
-  let worker,idle;
+  let worker,idle,cancelPending;
   function release(){
     clearTimeout(idle);
+    if(cancelPending)return cancelPending();
     worker?.terminate();worker=null;
   }
-  function mini(messages,signal){
+  function warm(engine){
+    if(engine?.provider!=='local'||worker||globalThis.document?.hidden)return;
+    try{
+      const session=worker=new Worker('/api/mini/worker.js',{type:'module'});
+      const discard=()=>{if(session===worker)release()};
+      session.onerror=discard;
+      session.onmessage=e=>{if(e.data.error)discard()};
+      idle=setTimeout(discard,90000);
+      session.postMessage({warm:true});
+    }catch{release()}
+  }
+  function mini(messages,signal,write){
     if(messages.at(-1).content.length>2000)throw Error('Use a shorter message with RAVEN Mini, up to 2,000 characters.');
     const recent=messages.slice();
     while(recent.length>1&&recent.reduce((n,m)=>n+m.content.length,0)>3400)recent.splice(0,2);
     clearTimeout(idle);
     return new Promise((resolve,reject)=>{
       signal.throwIfAborted();
-      worker??=new Worker('/api/mini/worker.js',{type:'module'});
+      if(cancelPending)throw Error('Please wait for the current response.');
+      const active=worker??=new Worker('/api/mini/worker.js',{type:'module'});
       const finish=(answer)=>{
+        if(worker!==active||cancelPending!==cancel)return;
+        cancelPending=null;
         clearTimeout(timeout);signal.removeEventListener('abort',cancel);
         if(!answer){release();reject(Error('Mini could not answer. Check available memory, shorten the question or choose another model.'));return}
         worker.onmessage=worker.onerror=null;
@@ -73,18 +95,26 @@ globalThis.RavenAssistant=(()=>{
         resolve(answer);
       };
       const cancel=()=>finish(null),timeout=setTimeout(cancel,180000);
+      cancelPending=cancel;
       signal.addEventListener('abort',cancel,{once:true});
-      worker.onerror=cancel;worker.onmessage=e=>finish(e.data.answer);
-      worker.postMessage([{role:'system',content:'You are RAVEN, a helpful assistant. Answer clearly and concisely. You have no live web or device access. Do not invent home readings.'},...recent]);
+      active.onerror=cancel;
+      active.onmessage=e=>{
+        if(active!==worker||cancelPending!==cancel||e.data.ready)return;
+        if(typeof e.data.delta==='string'){write?.(e.data.delta);return}
+        finish(e.data.answer);
+      };
+      try{
+        active.postMessage([{role:'system',content:'You are RAVEN. Be concise. No live web or device access. Never invent readings.'},...recent]);
+      }catch{cancel()}
     });
   }
-  async function reply(engine,messages,signal){
-    if(engine.provider==='local')return mini(messages,signal);
-    if(engine.provider==='browser')return browser(messages,signal);
+  async function reply(engine,messages,signal,write){
+    if(engine.provider==='local')return mini(messages,signal,write);
+    if(engine.provider==='browser')return browser(messages,signal,null,write);
     const {provider,model}=engine;
     return (await api('',{provider,model,messages},signal)).answer;
   }
-  return {discover,reply,supported,release,
+  return {discover,reply,supported,release,warm,
     install:(signal,progress)=>browser([],signal,progress),
     pull:(model,signal)=>api('/pull',{model,confirm:true},signal)};
 })();

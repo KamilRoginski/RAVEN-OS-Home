@@ -1,7 +1,7 @@
 {
   "name": "raven-os-home",
   "productName": "RAVEN OS Home",
-  "version": "3.1.0",
+  "version": "3.2.0",
   "private": true,
   "description": "A local household dashboard with read-only meter connections.",
   "author": "RAVEN OS",

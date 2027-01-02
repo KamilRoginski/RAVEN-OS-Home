@@ -16,21 +16,31 @@ function available(){
 }
 // A separate worker has local-only networking. It has no DOM, app state or command API.
 function infer(){
-  let model;
+  let loading;
+  async function load(){
+    // Load the bundled JavaScript and weights in parallel on loopback.
+    const [{Wllama},data]=await Promise.all([
+      import('/api/mini/index.js'),
+      fetch('/api/mini/model.gguf',{redirect:'error',cache:'no-store'})
+    ]);
+    if(!data.ok)throw Error('Missing local model');
+    const wasm=new Wllama({default:self.location.origin+'/api/mini/core.wasm'},{suppressNativeLog:true,compat:false});
+    await wasm.loadModel([await data.blob()],{n_ctx:2048,n_batch:128,n_threads:1,n_gpu_layers:0,warmup:false});
+    return wasm;
+  }
   self.onmessage=async e=>{
     try{
-      if(!model){
-        const {Wllama}=await import('/api/mini/index.js');
-        const wasm=new Wllama({default:self.location.origin+'/api/mini/core.wasm'},{suppressNativeLog:true,compat:false});
-        const data=await fetch('/api/mini/model.gguf',{redirect:'error',cache:'no-store'});
-        if(!data.ok)throw Error('Missing local model');
-        await wasm.loadModel([await data.blob()],{n_ctx:2048,n_batch:128,n_threads:1,n_gpu_layers:0});
-        model=wasm;
+      const model=await (loading??=load());
+      if(e.data?.warm){self.postMessage({ready:true});return}
+      let answer='';
+      const stream=await model.createChatCompletion({messages:e.data,temperature:0.2,max_tokens:224,
+        cache_prompt:true,stream:true});
+      for await(const chunk of stream){
+        const delta=chunk.choices?.[0]?.delta?.content;
+        if(!delta||typeof delta!=='string')continue;
+        answer+=delta;self.postMessage({delta});
       }
-      const m=e.data;
-      const response=await model.createChatCompletion({messages:m,temperature:0.2,max_tokens:224,stream:false});
-      const answer=response.choices[0].message.content;
-      if(typeof answer!=='string'||!answer.trim())throw Error('Empty answer');
+      if(!answer.trim())throw Error('Empty answer');
       self.postMessage({answer:answer.trim()});
     }catch(error){self.postMessage({error:true})}
   };
@@ -44,7 +54,8 @@ function serve(req,res){
   const file=assets.get(req.url);
   if(!file)return res.writeHead(404).end();
   res.writeHead(200,{'Content-Type':file[1],'Content-Length':fs.statSync(file[0]).size});
-  const stream=fs.createReadStream(file[0]);
+  // Avoid thousands of small file reads for local model weights.
+  const stream=fs.createReadStream(file[0],{highWaterMark:1024*1024});
   res.once('close',()=>stream.destroy());
   stream.on('error',()=>res.destroy()).pipe(res);
 }

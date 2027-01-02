@@ -1,4 +1,8 @@
-# RAVEN OS Home 3.1 preview
+# RAVEN OS Home 3.2 preview
+
+## Release guide
+
+- **3.2 Render and voice** — Faster local conversation, opt-in wake phrase and more natural property rendering. The photo draft stays an estimate.
 
 ## Ask RAVEN
 

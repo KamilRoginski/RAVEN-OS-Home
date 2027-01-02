@@ -22,6 +22,9 @@ globalThis.RavenVoice=(()=>{
     const canListen=typeof Speech==='function';
     const canSpeak=typeof Utterance==='function'&&typeof synth?.speak==='function'&&typeof synth.cancel==='function';
     let mic=null,reply=null,timer=null,auto=false,closed=false;
+    let wake=false,checking=false,generation=0,canInstall=false;
+    const localOptions={langs:[lang],processLocally:true};
+    const localStatus='On-device mic on · Say “Hey RAVEN” and a question.';
     function halt(){
       // Invalidate ownership before abort/cancel, which may dispatch events synchronously.
       clearTimeout(timer);
@@ -32,7 +35,7 @@ globalThis.RavenVoice=(()=>{
     }
     function finish(message=''){
       if(closed)return;
-      auto=false;
+      generation++;auto=wake=checking=false;
       halt();
       onState('idle',message);
     }
@@ -42,15 +45,33 @@ globalThis.RavenVoice=(()=>{
       if(!canListen)return finish('Voice input is unavailable here. You can still type.');
       try{
         const r=mic=new Speech();
-        r.lang=lang;r.interimResults=false;r.continuous=false;
+        r.lang=lang;r.interimResults=false;r.continuous=wake;
+        if(wake){
+          if(!('processLocally' in r))return finish('Local speech is unavailable here.');
+          r.processLocally=true;
+          if(r.processLocally!==true)return finish('Local speech is unavailable here.');
+        }
+        let awaitingQuestion=false;
         r.onresult=event=>{
           if(mic!==r)return;
-          const text=Array.from(event.results).filter(row=>row.isFinal!==false)
+          let text=Array.from(event.results).slice(wake?event.resultIndex||0:0).filter(row=>row.isFinal!==false)
             .map(row=>row[0]?.transcript||'').join(' ').trim();
           if(!text)return;
           if(document.hidden)return finish();
-          if(auto&&/^(?:raven[, ]+)?(?:stop listening|stop hands[ -]?free|end voice chat)[.!?]*$/i.test(text))
-            return finish('Hands-free mode off.');
+          if(auto&&/^(?:(?:hey[, ]+)?raven[, ]+)?(?:stop listening|stop hands[ -]?free|end voice chat)[.!?]*$/i.test(text))
+            return finish('Microphone off.');
+          if(wake){
+            const phrase=/^hey[,\s]+raven\b[,\s.:!?-]*/i;
+            if(!awaitingQuestion&&!phrase.test(text))return;
+            text=text.replace(phrase,'').trim();
+            if(!text){
+              awaitingQuestion=true;
+              clearTimeout(timer);
+              timer=setTimeout(()=>{if(mic===r)finish('No question heard. Microphone off.')},9000);
+              onState('listening','Listening for your question…');
+              return;
+            }
+          }
           halt();
           onState('idle',auto?'':'Review your words and press Send.');
           onText(text,auto);
@@ -69,13 +90,14 @@ globalThis.RavenVoice=(()=>{
         r.onend=()=>{if(mic===r)finish('Listening stopped.')};
         r.start();
         if(mic===r){
-          timer=setTimeout(()=>{if(mic===r)finish('Listening timed out.')},45000);
-          onState('listening',auto?'Listening. Say “stop listening” to finish.':'Listening. Tap again to finish.');
+          timer=setTimeout(()=>{if(mic===r)finish('Listening timed out.')},wake?300000:45000);
+          onState('listening',wake?localStatus:auto?'Listening. Say “stop listening” to finish.':'Listening. Tap again to finish.');
         }
       }catch{finish('Unable to start listening. Check microphone permissions or type here.')}
     }
     function listen(){
       if(closed)return;
+      if(wake||checking)return finish('Microphone off.');
       if(auto&&mic)return finish('Hands-free mode off.');
       auto=false;
       if(!mic)return begin();
@@ -87,10 +109,40 @@ globalThis.RavenVoice=(()=>{
     }
     function toggleHandsFree(){
       if(closed)return;
+      if(wake||checking)return finish('Microphone off.');
       if(auto)return finish('Hands-free mode off.');
       if(!canSpeak||!canListen)return finish('Hands-free mode needs voice input and spoken replies.');
       auto=true;
       begin();
+    }
+    // Local recognition is mandatory for the wake phrase. Never retry
+    // with an online recognizer or install a language pack automatically.
+    async function toggleWake(){
+      if(closed||document.hidden)return;
+      if(wake||checking)return finish('Microphone off.');
+      finish();
+      if(!canListen||typeof Speech.available!=='function'||!('processLocally' in Speech.prototype))
+        return finish('Hey RAVEN requires on-device speech recognition. Microphone off.');
+      const request=++generation;
+      checking=true;
+      onState('idle',canInstall?'Downloading the English speech pack…':'Checking on-device speech…');
+      try{
+        if(canInstall){
+          canInstall=false;
+          const installed=await Speech.install(localOptions);
+          if(request!==generation||closed)return;
+          return finish(installed?'Speech pack installed. Press Hey RAVEN to listen.':'Speech pack unavailable. Microphone off.');
+        }
+        const status=await Speech.available(localOptions);
+        if(request!==generation||closed||document.hidden)return;
+        if(status!=='available'){
+          canInstall=status==='downloadable'&&typeof Speech.install==='function';
+          return finish(canInstall?'Download the English pack for local listening. Mic off.':
+            status==='downloading'?'Speech pack downloading. Try again later.':'Local speech is unavailable. Microphone off.');
+        }
+        checking=false;auto=wake=true;
+        begin();
+      }catch{if(request===generation)finish('On-device speech could not start. Microphone off.')}
     }
     function speak(text,enabled){
       if(closed)return;
@@ -105,6 +157,12 @@ globalThis.RavenVoice=(()=>{
         const local=(synth.getVoices?.()||[]).filter(v=>v.localService);
         voice=local.find(v=>v.lang===lang)||local.find(v=>v.lang.split('-')[0]===lang.split('-')[0]);
       }catch{}
+      if(wake&&!voice){
+        // Text only when a local playback voice is unavailable.
+        timer=setTimeout(()=>{if(wake)begin()},400);
+        onState('idle','No local voice. Reply shown in chat.');
+        return;
+      }
       function next(){
         if(closed||document.hidden)return finish();
         try{
@@ -129,16 +187,18 @@ globalThis.RavenVoice=(()=>{
       }
       next();
     }
-    function background(){if(mic||reply||auto)finish('Voice paused. Tap to start again.')}
+    function background(){if(mic||reply||auto||checking)finish('Voice paused. Tap to start again.')}
     function visibility(){if(document.hidden)background()}
     document.addEventListener('visibilitychange',visibility);
     globalThis.addEventListener('pagehide',background);
     function destroy(){
-      closed=true;auto=false;halt();
+      generation++;closed=true;auto=wake=checking=false;halt();
       document.removeEventListener('visibilitychange',visibility);
       globalThis.removeEventListener('pagehide',background);
     }
-    return {canListen,canSpeak,get handsFree(){return auto},listen,toggleHandsFree,speak,stop:()=>finish(),destroy};
+    return {canListen,canSpeak,get handsFree(){return auto},get wake(){return wake},
+      get checking(){return checking},get canInstall(){return canInstall},
+      listen,toggleHandsFree,toggleWake,speak,stop:()=>finish(),destroy};
   }
   return {create};
 })();

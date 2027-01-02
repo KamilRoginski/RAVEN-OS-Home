@@ -547,7 +547,7 @@ globalThis.RavenCapture=(()=>{
     const canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
     const images=[],pointers=new Map();
     const start=initial*Math.PI/2+.42;
-    let theta=start,tilt=.34,zoom=1,walk=false,raf=0,dead=false,lawn;
+    let theta=start,tilt=.34,zoom=1,walk=false,raf=0,dead=false,lawn,panorama;
     const schedule=()=>{if(!raf&&!dead)raf=requestAnimationFrame(draw)};
     function refresh(){
       m.faces.forEach((face,i)=>{
@@ -612,6 +612,10 @@ globalThis.RavenCapture=(()=>{
       sky.addColorStop(0,'#41779e');sky.addColorStop(.7,'#adcbda');sky.addColorStop(1,'#eee8d7');
       ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
       if(horizon>0&&mode!=='light'){
+        if(globalThis.RavenOptics){
+          panorama??=RavenOptics.clouds();
+          panorama(ctx,w,horizon,theta);
+        }
         const x=w*(.5-.55*Math.cos(theta+.55)),y=horizon*.72;
         const haze=ctx.createRadialGradient(x,y,0,x,y,Math.max(w,h)*.63);
         haze.addColorStop(0,'#fff6dfbd');haze.addColorStop(.33,'#fcebd54c');haze.addColorStop(1,'#ffffff00');
@@ -656,11 +660,14 @@ globalThis.RavenCapture=(()=>{
         const [a,b]=wing.base;
         pavement([a,b,plus(b,[0,-7,0]),plus(a,[0,-7,0])],'#888b8a');
       }
-      ctx.save();ctx.globalAlpha=.25;
-      for(const face of walls)if(facingFromLight(face))pavement(face.map(shadow),'#061322');
-      for(const roof of tiles)if(facingFromLight(roof))pavement(roof.map(shadow),'#061322');
-      if(wing)for(const p of [...wing.walls,wing.top])if(facingFromLight(p))pavement(p.map(shadow),'#061322');
-      ctx.restore();
+      if(mode!=='light'&&globalThis.RavenOptics)RavenOptics.cast(walls,tiles,wing,pavement,mode==='detail');
+      else{
+        ctx.save();ctx.globalAlpha=.25;
+        for(const face of walls)if(facingFromLight(face))pavement(face.map(shadow),'#061322');
+        for(const roof of tiles)if(facingFromLight(roof))pavement(roof.map(shadow),'#061322');
+        if(wing)for(const p of [...wing.walls,wing.top])if(facingFromLight(p))pavement(p.map(shadow),'#061322');
+        ctx.restore();
+      }
       function facingFromLight(face){
         return dot(cross(sub(face[1],face[0]),sub(face[2],face[0])),[-.8,-.45,1])>0;
       }
@@ -712,6 +719,7 @@ globalThis.RavenCapture=(()=>{
         const [a,b,c,d]=roof;
         poly(roof,facingFromLight(roof)?'#4c5661':'#303a47');
         if(m.roof!==3){
+          if(mode!=='light'&&pointers.size===0)globalThis.RavenOptics?.slate(roof,mix,poly,facingFromLight(roof));
           const rows=Math.ceil(Math.hypot(...sub(d,a))/.35);
           for(let j=1;j<rows;j++){
             const l=mix(a,d,j/rows),r=mix(b,c,j/rows);
@@ -758,7 +766,7 @@ globalThis.RavenCapture=(()=>{
       }
       pointers.set(e.pointerId,b);schedule();
     };
-    canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
+    canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{pointers.delete(e.pointerId);schedule()};
     canvas.addEventListener('wheel',e=>{e.preventDefault();turn(e.deltaY<0?'in':'out')},{passive:false});
     const ro=new ResizeObserver(()=>{if(!root.isConnected){dead=true;ro.disconnect();globalThis.removeEventListener?.('raven-graphics',schedule)}else schedule()});
     globalThis.addEventListener?.('raven-graphics',schedule);
@@ -1095,7 +1103,8 @@ globalThis.RavenCapture=(()=>{
     const m=read();if(!m||!el)return false;
     viewer(el,m,Math.max(0,m.faces.findIndex(Boolean)));return true;
   }
-  const api={open,has:()=>!!read(),mount,key,valid};
+  const api={open,has:()=>!!read(),mount,key,valid,
+    toolkit:Object.freeze({blank,fit,rescale,analyse,groupFrames,installPhotos,decodePhoto,decode,viewer,coverage,shape,read})};
   if(typeof module!=='undefined'&&module.exports)module.exports={analyse,blank,fit,rescale,pickTimes,groupFrames,shape,valid,decode,photoHeader,decodePhoto,reassign,coverage,installPhotos,api};
   return Object.freeze(api);
 })();
